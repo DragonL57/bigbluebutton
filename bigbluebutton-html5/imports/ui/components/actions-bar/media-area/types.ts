@@ -31,6 +31,7 @@ export interface MediaAreaProps {
   handleRequestPresenter: () => void;
   allowExternalVideo: boolean;
   isCameraAsContentEnabled: boolean;
+  isMediaFileEnabled: boolean;
   hasCameraAsContent: boolean;
   isConnected: boolean;
   hasPresentation: boolean;

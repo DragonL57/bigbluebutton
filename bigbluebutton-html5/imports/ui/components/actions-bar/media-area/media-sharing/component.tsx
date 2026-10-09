@@ -18,6 +18,7 @@ import ScreenshareButtonContainer from '/imports/ui/components/actions-bar/media
 import PresentationUploaderContainer from './presentation/container';
 import ExternalVideoView from './external-video/component';
 import CameraAsContentView from './camera-as-content/component';
+import MediaFileView from './media-file/component';
 import { MediaButtonPluginItem } from '../types';
 import { EXTERNAL_VIDEO_STOP } from '/imports/ui/components/external-video-player/mutations';
 import { layoutSelectOutput } from '/imports/ui/components/layout/context';
@@ -42,6 +43,7 @@ interface MediaSharingModalProps {
   isPresentationEnabled: boolean;
   isSharingVideo: boolean;
   allowExternalVideo: boolean;
+  isMediaFileEnabled: boolean;
   isMobile: boolean;
   isRTL: boolean;
   isRequestingPresenter?: boolean;
@@ -138,6 +140,14 @@ const intlMessages = defineMessages({
     id: 'app.actionsBar.actionsDropdown.unshareCameraAsContent',
     description: 'Label for unshare camera as content',
   },
+  uploadMediaFileLabel: {
+    id: 'app.mediaFile.modal.uploadFile',
+    description: 'Upload a media file button',
+  },
+  uploadMediaFileTooltip: {
+    id: 'app.mediaFile.modal.uploadFileTooltip',
+    description: 'Tooltip for the upload media file button',
+  },
   confirmLabel: {
     id: 'app.actionsBar.actionsDropdown.confirmLabel',
     description: 'Confirm button label',
@@ -157,6 +167,7 @@ const MediaSharingModal: React.FC<MediaSharingModalProps> = ({
   isPresentationEnabled,
   isSharingVideo,
   allowExternalVideo,
+  isMediaFileEnabled,
   isMobile,
   isRTL,
   isRequestingPresenter = false,
@@ -167,7 +178,7 @@ const MediaSharingModal: React.FC<MediaSharingModalProps> = ({
   const actionsBarStyle = layoutSelectOutput((i: Output) => i.actionBar);
   const { screenIsShared: isScreenGloballyBroadcasting } = useIsScreenGloballyBroadcasting();
   const [stopExternalVideoShare] = useMutation(EXTERNAL_VIDEO_STOP);
-  const [currentView, setCurrentView] = useState<'main' | 'presentation' | 'externalVideo' | 'cameraAsContent'>('main');
+  const [currentView, setCurrentView] = useState<'main' | 'presentation' | 'externalVideo' | 'cameraAsContent' | 'mediaFile'>('main');
   const [localRequestingPresenter, setLocalRequestingPresenter] = useState(false);
 
   // Mirror the presentation-upload view into in-memory storage so the document-title manager can
@@ -227,6 +238,10 @@ const MediaSharingModal: React.FC<MediaSharingModalProps> = ({
     setCurrentView('externalVideo');
   };
 
+  const handleMediaFileClick = () => {
+    setCurrentView('mediaFile');
+  };
+
   const handleCameraAsContentClick = () => {
     screenshareHasEnded();
     setCurrentView('cameraAsContent');
@@ -258,6 +273,16 @@ const MediaSharingModal: React.FC<MediaSharingModalProps> = ({
               text={intl.formatMessage(intlMessages.mediaSharingVideoLink)}
               icon={<Icon iconName="external-video" />}
               onClick={handleExternalVideoClick}
+            />
+          )}
+          {amIPresenter && isMediaFileEnabled && (
+            <MediaButton
+              dataTest="uploadMediaFile"
+              color="default"
+              text={intl.formatMessage(intlMessages.uploadMediaFileLabel)}
+              icon={<Icon iconName="upload" />}
+              tooltip={intl.formatMessage(intlMessages.uploadMediaFileTooltip)}
+              onClick={handleMediaFileClick}
             />
           )}
           {isCameraAsContentEnabled && amIPresenter && (
@@ -323,6 +348,15 @@ const MediaSharingModal: React.FC<MediaSharingModalProps> = ({
           intl={intl}
           onActionCompleted={handleBackClick}
           isSharingVideo={isSharingVideo}
+        />
+      );
+    } else if (currentView === 'mediaFile') {
+      subViewTitle = intl.formatMessage(intlMessages.uploadMediaFileLabel);
+      subViewIcon = <Icon iconName="upload" />;
+      subViewSpecificContent = (
+        <MediaFileView
+          intl={intl}
+          onActionCompleted={handleBackClick}
         />
       );
     } else if (currentView === 'cameraAsContent') {
