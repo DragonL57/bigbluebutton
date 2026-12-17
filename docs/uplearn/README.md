@@ -12,7 +12,7 @@ operation. `upstream-patches.md` lists the upstream files the fork edits.
 | Upstream | `github.com/bigbluebutton/bigbluebutton` |
 | Integration branch | `local-dev`, tracks `upstream/v4.1.x-develop` |
 | Base commit | `a1991b9c01` (2026-10-30, `4.1.0-alpha.1`); rebased 2026-10-31, was `9fffe59753`, before that `1f354dacfd` (2026-10-06) |
-| Tickets | `UPL-126` for the media feature, `UPL-127` for packaging and the production rollout; every commit carries one of them |
+| Tickets | `UPL-126` for the media feature, `UPL-127` for packaging and the production rollout, `UPL-136` for Google Drive recording delivery; every commit carries one of them |
 | 4.0 line | `local-dev-40`, tracks `upstream/v4.0.x-release`; rebased 2026-11-25 onto `bf6fc47b1f` (tag `v4.0.4`) at `2c3c57d138`, 38 commits |
 | Local clone | `/home/thelong/coding/bigbluebutton` (partial clone, full history) |
 
@@ -49,6 +49,7 @@ package is now held, not eight of them. `operations.md` records what forced that
 | `in-place-upgrade.md` | Replacing a running 4.0 install with the 4.1 bundle, and the move back on 2026-11-07: what a revert kit holds, the four failures met on the way, and the checks after |
 | `operations.md` | Problems met while running the 4.1 build: the playback host that reverts on upgrade, the whiteboard ink report, and the dark theme that reached single members through a join parameter until the client clamp shipped |
 | `upgrade-4.0.4.md` | Procedure for moving production from the fork's 4.0.2 to 4.0.4: the measured state, the changes 4.0.3 makes, the middleware hardening 4.0.4 adds, the conffiles the debs skip, the media behaviour and open defect, the PDF-and-image upload restriction, and the check that ends the work. The contract is the home repo's `backlog/docs/specs/doc-2` |
+| `drive-recordings.md` | Google Drive delivery for new recordings: the video workflow, the upload hook, the retry and cleanup timer, rollout and rollback |
 
 ## Phases
 
