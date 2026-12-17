@@ -50,6 +50,7 @@ package is now held, not eight of them. `operations.md` records what forced that
 | `operations.md` | Problems met while running the 4.1 build: the playback host that reverts on upgrade, the whiteboard ink report, and the dark theme that reached single members through a join parameter until the client clamp shipped |
 | `upgrade-4.0.4.md` | Procedure for moving production from the fork's 4.0.2 to 4.0.4: the measured state, the changes 4.0.3 makes, the middleware hardening 4.0.4 adds, the conffiles the debs skip, the media behaviour and open defect, the PDF-and-image upload restriction, and the check that ends the work. The contract is the home repo's `backlog/docs/specs/doc-2` |
 | `drive-recordings.md` | Google Drive delivery for new recordings: the video workflow, the upload hook, the retry and cleanup timer, rollout and rollback |
+| `recording-processing.md` | Class-aware queue for `rap:process`: the queue split, `getMeetings` gate, supported graceful stop, commands, requeue and rollback |
 
 ## Phases
 

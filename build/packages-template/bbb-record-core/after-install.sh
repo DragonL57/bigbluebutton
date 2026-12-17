@@ -107,6 +107,7 @@ case "$1" in
     fi
     startService bbb-rap-starter.service || echo "bbb-rap-starter.service could not be registered or started"
     startService bbb-rap-caption-inbox.service || echo "bbb-rap-caption-inbox.service could not be registered or started"
+    systemctl enable uplearn-bbb-process-gate.timer || echo "uplearn-bbb-process-gate.timer could not be registered"
   ;;
   
   *)

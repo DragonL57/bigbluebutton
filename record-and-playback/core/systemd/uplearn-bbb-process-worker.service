@@ -1,0 +1,22 @@
+[Unit]
+Description=UpLearn BigBlueButton process worker for recording video
+Wants=redis-server.service
+After=redis-server.service
+PartOf=bigbluebutton.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/bundle exec rake -f Rakefile resque:work
+WorkingDirectory=/usr/local/bigbluebutton/core
+Environment=QUEUE=rap:process
+Environment=GRACEFUL_TERM=1
+User=bigbluebutton
+Restart=always
+RestartSec=3
+Nice=19
+KillMode=mixed
+TimeoutStopSec=2h
+Slice=bbb_record_core.slice
+
+[Install]
+WantedBy=bigbluebutton.target

@@ -10,8 +10,9 @@ PartOf=bigbluebutton.target
 Type=simple
 ExecStart=/usr/bin/bundle exec rake -f Rakefile resque:workers
 WorkingDirectory=/usr/local/bigbluebutton/core/scripts
-# Archive jobs run on bbb-rap-archive-worker, so they never wait behind processing.
-Environment=QUEUE=rap:publish,rap:process,rap:sanity,rap:captions,rap:events
+# Archive jobs run on bbb-rap-archive-worker and processing jobs on uplearn-bbb-process-worker,
+# so they never wait behind this worker.
+Environment=QUEUE=rap:publish,rap:sanity,rap:captions,rap:events
 Environment=COUNT=1
 # Environment=VVERBOSE=1
 User=bigbluebutton

@@ -1,0 +1,9 @@
+[Unit]
+Description=Check live meetings every minute before BBB recording processing
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,9 @@
+[Unit]
+Description=UpLearn BigBlueButton recording process gate
+PartOf=bigbluebutton.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/bigbluebutton/core/scripts/uplearn/recording_process_gate.py
+TimeoutStartSec=45
+Slice=bbb_record_core.slice
