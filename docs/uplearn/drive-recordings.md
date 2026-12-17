@@ -1,4 +1,4 @@
-# UPL-136 Google Drive recording delivery
+# UPL-137 Google Drive recording delivery
 
 Runbook for serving new `bbb.uplearn.vn` recordings from Google Drive. The contract is
 `doc-6` in the home repo; the accepted decision is `decision-1`. The accepted Drive limits,
@@ -6,8 +6,11 @@ failure handling and the Cloudflare R2 fallback live there and are not repeated 
 
 ## Drive layout and permissions
 
-- Shared Drive: `gdrive` in `/home/vmg_admin/.config/rclone/rclone.conf`, team drive
-  `0AFLm060raP7gUk9PVA`.
+- Shared Drive: `uplearn-media`, team drive `0AJryj37XMxtRUk9PVA`. The backup Shared
+  Drive `0AFLm060raP7gUk9PVA` stays separate and holds only `uplearn-cicd-backup`.
+- Hook remote: `gdrive` in `/usr/local/bigbluebutton/core/secrets/rclone.conf` points
+  at `uplearn-media`; the backup config `/home/vmg_admin/.config/rclone/rclone.conf`
+  stays on the backup drive.
 - Folder: `uplearn-recordings` at the Shared Drive root. It holds one flat file per
   recording, `<meeting-id>.mp4`; meeting ids are unique and no course name reaches the
   drive.
@@ -31,18 +34,21 @@ install -o bigbluebutton -g bigbluebutton -m 0600 \
 install -o bigbluebutton -g bigbluebutton -m 0600 \
   /home/vmg_admin/.gdrive-sa-key.json \
   /usr/local/bigbluebutton/core/secrets/gdrive-sa.json
-sed -i 's#/home/vmg_admin/.gdrive-sa-key.json#/usr/local/bigbluebutton/core/secrets/gdrive-sa.json#' \
+sed -i -e 's#/home/vmg_admin/.gdrive-sa-key.json#/usr/local/bigbluebutton/core/secrets/gdrive-sa.json#' \
+  -e 's/team_drive = 0AFLm060raP7gUk9PVA/team_drive = 0AJryj37XMxtRUk9PVA/' \
   /usr/local/bigbluebutton/core/secrets/rclone.conf
 ```
 
-The backup configuration under `/home/vmg_admin` stays the source of truth; rotate both
-copies together. Check the hook user can list the Shared Drive:
+The backup configuration under `/home/vmg_admin` keeps the backup drive and stays the
+source of truth for backups. The hook config differs only in its key path and
+`team_drive`; rotate both copies of the service-account key together. Check the hook
+user can list the recordings drive:
 
 ```bash
 sudo -u bigbluebutton rclone lsd gdrive: --config /usr/local/bigbluebutton/core/secrets/rclone.conf
 ```
 
-Expected: `uplearn-cicd-backup` and `uplearn-recordings`.
+Expected: `uplearn-recordings` only.
 
 ## BBB recording configuration
 
@@ -155,6 +161,17 @@ deleted recording under `deleted/<published-format>/<id>`, so existing presentat
 deletions never enter this sweep. Failures exit 1 so the timer's failed state reaches the
 operator.
 
+The `/var/bigbluebutton/deleted/video` directory must be owned by `bigbluebutton` so
+`bbb-web` can move a deleted video recording there. If it was created as root during
+setup, `deleteRecordings` returns success while leaving the recording in
+`published/video` and the Drive file stays; fix ownership with
+`chown bigbluebutton:bigbluebutton /var/bigbluebutton/deleted/video`.
+
+`bbb-record --delete <id>` is an admin path that bypasses `deleted/video` and removes
+`published/video` directly, so the scan cannot see the marker and the Drive object
+remains. Delete that Drive object by hand when that command is used; Moodle's Delete
+button uses the `deleteRecordings` API and does enter this sweep.
+
 ## Raw-clean sentinel
 
 `/usr/local/sbin/uplearn-bbb-raw-clean.sh` must treat both
@@ -197,11 +214,11 @@ produce a new local copy unless the school requests it.
 ## Rollback
 
 1. Restore `/etc/bigbluebutton/recording/recording.yml` from
-   `/root/upl-136-backup-20261217/recording.yml` and remove
+   `/root/upl-137-backup-20261217/recording.yml` and remove
    `/etc/bigbluebutton/recording/video.yml`.
 2. `systemctl disable --now uplearn-bbb-drive-sync.timer`.
 3. Restore `/usr/local/sbin/uplearn-bbb-raw-clean.sh` from
-   `/root/upl-136-backup-20261217/uplearn-bbb-raw-clean.sh`.
+   `/root/upl-137-backup-20261217/uplearn-bbb-raw-clean.sh`.
 4. `systemctl restart bbb-rap-starter bbb-rap-resque-worker`.
 5. Set `bigbluebuttonbn_recording_safe_formats` back to `presentation` and purge caches.
 6. Leave already-published Drive links in place. New recordings return to the

@@ -12,7 +12,7 @@ operation. `upstream-patches.md` lists the upstream files the fork edits.
 | Upstream | `github.com/bigbluebutton/bigbluebutton` |
 | Integration branch | `local-dev`, tracks `upstream/v4.1.x-develop` |
 | Base commit | `a1991b9c01` (2026-10-30, `4.1.0-alpha.1`); rebased 2026-10-31, was `9fffe59753`, before that `1f354dacfd` (2026-10-06) |
-| Tickets | `UPL-126` for the media feature, `UPL-127` for packaging and the production rollout, `UPL-136` for Google Drive recording delivery; every commit carries one of them |
+| Tickets | `UPL-126` for the media feature, `UPL-127` for packaging and the production rollout, `UPL-137` for Google Drive recording delivery; every commit carries one of them |
 | 4.0 line | `local-dev-40`, tracks `upstream/v4.0.x-release`; rebased 2026-11-25 onto `bf6fc47b1f` (tag `v4.0.4`) at `2c3c57d138`, 38 commits |
 | Local clone | `/home/thelong/coding/bigbluebutton` (partial clone, full history) |
 
