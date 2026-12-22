@@ -114,7 +114,7 @@ the upstream tag, so a build of `bbb-playback` here carries the media file playe
 |---|---|
 | Fork | `github.com/DragonL57/bbb-playback` |
 | Branch | `uplearn-media-file`, based on upstream tag `v5.4.8` |
-| Local clone | `/home/thelong/coding/bbb-playback` |
+| Local clone | `~/Projects/bbb-playback` |
 
 Upstream files the branch edits: `src/config.js` (the `mediaFiles` file entry), `src/utils/constants.js`
 (`ID.MEDIA_FILES`), `src/utils/builder.js` (`buildMediaFiles`), `src/utils/data/index.js` (re-export),
