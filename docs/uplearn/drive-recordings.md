@@ -81,7 +81,7 @@ ships inside `bbb-record-core`; build and install the package before changing th
 recording steps.
 
 ```bash
-cd /home/thelong/coding/bigbluebutton
+cd ~/Projects/bigbluebutton
 git rev-parse --short=10 HEAD
 build/setup.sh bbb-record-core
 ls -t artifacts/bbb-record-core_*.deb | head -1
