@@ -14,7 +14,7 @@ operation. `upstream-patches.md` lists the upstream files the fork edits.
 | Base commit | `a1991b9c01` (2026-10-30, `4.1.0-alpha.1`); rebased 2026-10-31, was `9fffe59753`, before that `1f354dacfd` (2026-10-06) |
 | Tickets | `UPL-126` for the media feature, `UPL-127` for packaging and the production rollout, `UPL-137` for Google Drive recording delivery; every commit carries one of them |
 | 4.0 line | `local-dev-40`, tracks `upstream/v4.0.x-release`; rebased 2026-11-25 onto `bf6fc47b1f` (tag `v4.0.4`) at `2c3c57d138`, 38 commits |
-| Local clone | `~/Projects/bigbluebutton` |
+| Local clone | `<root>/bigbluebutton` (the checkout root holds this clone beside `uplearn-home`) |
 
 Development moved to the 4.1 line, so `local-dev` tracks `upstream/v4.1.x-develop` and takes upstream
 work with `git rebase upstream/v4.1.x-develop`, then a `--force-with-lease` push pinned to the commit

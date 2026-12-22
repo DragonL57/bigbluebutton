@@ -14,7 +14,7 @@ because they cannot conflict; the added media file code is described in `media-f
 | Base commit | `a1991b9c01` (2026-10-30); rebased 2026-10-31, was `9fffe59753` (2026-10-26), before that `1f354dacfd` (2026-10-06) |
 | Last rebase | 18 upstream commits, all in `docker/`, `.github/workflows/`, the Dockerfiles and the graphql middleware nginx template; none of them touch a path below, so the rebase applied without a conflict |
 | 4.0 line | `local-dev-40`, tracks `upstream/v4.0.x-release`; rebased 2026-11-25 onto `bf6fc47b1f` (tag `v4.0.4`) at `2c3c57d138` (38 commits), was based on `f31e684f6e` (tag `v4.0.2`). The contract is `backlog/docs/specs/doc-2` in the home repo; the procedure is `upgrade-4.0.4.md` |
-| Local clone | `~/Projects/bigbluebutton` |
+| Local clone | `<root>/bigbluebutton` (the checkout root holds this clone beside `uplearn-home`) |
 
 After a rebase, `git diff upstream/v4.1.x-develop --stat` must still list these paths. A path that
 disappears was dropped by a conflict resolution.
@@ -23,7 +23,7 @@ disappears was dropped by a conflict resolution.
 
 | Upstream file | Change |
 |---|---|
-| `CLAUDE.md` | Added the "Home repo" section with the link to `DragonL57/uplearn-home`, its path and the doc-sync rule so a session in this clone finds the management repo |
+| `CLAUDE.md` | Added the "Home repo" section with the link to `DragonL57/uplearn-home`, the checkout-root wording and the nine-file doc-sync rule so a session in this clone finds the management repo |
 
 ## Media file upload
 
@@ -114,7 +114,7 @@ the upstream tag, so a build of `bbb-playback` here carries the media file playe
 |---|---|
 | Fork | `github.com/DragonL57/bbb-playback` |
 | Branch | `uplearn-media-file`, based on upstream tag `v5.4.8` |
-| Local clone | `~/Projects/bbb-playback` |
+| Local clone | `<root>/bbb-playback` (the checkout root holds this clone beside `uplearn-home`) |
 
 Upstream files the branch edits: `src/config.js` (the `mediaFiles` file entry), `src/utils/constants.js`
 (`ID.MEDIA_FILES`), `src/utils/builder.js` (`buildMediaFiles`), `src/utils/data/index.js` (re-export),

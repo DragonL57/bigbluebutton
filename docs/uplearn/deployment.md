@@ -51,7 +51,7 @@ upstream install of the same line reproduces the test container `bbb41`.
 ## Build on the workstation
 
 ```bash
-cd ~/Projects/bigbluebutton
+cd <root>/bigbluebutton
 git switch local-dev
 git pull --ff-only
 git rev-parse HEAD            # the sha every deb must carry
@@ -155,7 +155,7 @@ touching a running class, which is how the client clamp from `operations.md` rea
 
 ```bash
 # workstation
-cd ~/Projects/bigbluebutton
+cd <root>/bigbluebutton
 PATH=/tmp/nosudo:$PATH timeout -k 120 3600 build/setup.sh bbb-html5
 ls -t artifacts/bbb-html5_*.deb | head -1
 sha256sum artifacts/bbb-html5_*.deb
