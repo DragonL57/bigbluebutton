@@ -8,7 +8,6 @@
 export const TOKEN_TIMEOUT_MS = 5000;
 export const TOKEN_FIRST_POLL_DELAY_MS = 100;
 export const TOKEN_POLL_INTERVAL_MS = 1000;
-export const TOKEN_POLL_ATTEMPTS = 10;
 export const LATE_TOKEN_POLL_INTERVAL_MS = 5000;
 export const LATE_TOKEN_WATCH_MS = 120000;
 
@@ -112,31 +111,20 @@ export const requestUploadToken = (
     resolve(target);
   };
 
-  const scheduleNextPoll = (attempt: number) => {
-    if (answered) return;
-    if (gaveUpAt !== null) {
-      if (timers.now() - gaveUpAt > LATE_TOKEN_WATCH_MS) {
-        stopTimers();
-        return;
-      }
-    } else if (attempt >= TOKEN_POLL_ATTEMPTS) {
-      stopTimers();
-      rejectOnce(new UploadTokenError('token-timeout', 'Media file upload token request gave up'));
-      return;
-    }
-    const delay = gaveUpAt !== null ? LATE_TOKEN_POLL_INTERVAL_MS : TOKEN_POLL_INTERVAL_MS;
-    pollHandle = timers.setTimer(() => poll(attempt + 1), delay);
-  };
-
-  const poll = (attempt: number) => {
+  const scheduleNextPoll = () => {
     if (answered) return;
     if (gaveUpAt !== null && timers.now() - gaveUpAt > LATE_TOKEN_WATCH_MS) {
       stopTimers();
       return;
     }
-    if (gaveUpAt === null && attempt > TOKEN_POLL_ATTEMPTS) {
+    const delay = gaveUpAt !== null ? LATE_TOKEN_POLL_INTERVAL_MS : TOKEN_POLL_INTERVAL_MS;
+    pollHandle = timers.setTimer(poll, delay);
+  };
+
+  const poll = () => {
+    if (answered) return;
+    if (gaveUpAt !== null && timers.now() - gaveUpAt > LATE_TOKEN_WATCH_MS) {
       stopTimers();
-      rejectOnce(new UploadTokenError('token-timeout', 'Media file upload token request gave up'));
       return;
     }
 
@@ -146,7 +134,7 @@ export const requestUploadToken = (
         if (answered) return;
         const row = rows[0];
         if (!row) {
-          scheduleNextPoll(attempt);
+          scheduleNextPoll();
           return;
         }
         answered = true;
@@ -170,7 +158,7 @@ export const requestUploadToken = (
         if (gaveUpAt !== null) {
           // During the late watch a transient query error must not end the search for
           // an orphan the delayed request may still create.
-          scheduleNextPoll(attempt);
+          scheduleNextPoll();
           return;
         }
         stopTimers();
@@ -192,20 +180,20 @@ export const requestUploadToken = (
     rejectOnce(new UploadTokenError('token-refused', 'Media file upload token request was refused'));
   };
 
-  try {
-    const request = deps.requestToken();
-    if (request && typeof request.then === 'function') {
-      request.then(undefined, requestFailure);
-    }
-  } catch (error) {
-    requestFailure();
-  }
-
   timeoutHandle = timers.setTimer(() => {
     timeoutHandle = null;
     gaveUpAt = timers.now();
     rejectOnce(new UploadTokenError('token-timeout', 'Media file upload token request timed out'));
   }, TOKEN_TIMEOUT_MS);
 
-  pollHandle = timers.setTimer(() => poll(0), TOKEN_FIRST_POLL_DELAY_MS);
+  pollHandle = timers.setTimer(poll, TOKEN_FIRST_POLL_DELAY_MS);
+
+  try {
+    const request = deps.requestToken();
+    if (request && typeof request.then === 'function') {
+      request.then(undefined, requestFailure);
+    }
+  } catch {
+    requestFailure();
+  }
 });

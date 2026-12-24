@@ -17,9 +17,10 @@ import org.slf4j.LoggerFactory;
  * Mime whitelist for audio file upload (fork feature), the counterpart of
  * SupportedFileTypes and MimeTypeUtils for presentations.
  *
- * The same list is advertised to the client in
- * bigbluebutton-html5/private/config/settings.yml under public.mediaFile and
- * documented in docs/uplearn/media-file-api.md. Both places change together.
+ * The client advertises the canonical extension/mime pairs in
+ * bigbluebutton-html5/private/config/settings.yml under public.mediaFile, and
+ * docs/uplearn/media-file-api.md documents the whitelist. This class also accepts the
+ * Tika brand aliases for .m4a, .aac, .ogg and .wav.
  *
  * Only audio formats a browser decodes without a plugin are listed. m4v and mov are
  * left out on purpose: they are not audio uploads, and browsers refuse video/x-m4v

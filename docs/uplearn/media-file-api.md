@@ -203,9 +203,15 @@ Token timeout contract (matching upstream 4.0.8 presentation upload):
   `mediaFileRemove` mutation (`removeFailedUpload`); transient query errors keep the watch alive.
 - A row without a token rejects as `token-refused`; a transient poll failure before the deadline
   rejects as `network`; aborting (Cancel or unmount) rejects as `abort` and clears the timeout, poll
-  and late-cleanup timers, so no cleanup runs after an abort.
+  and late-cleanup timers, so no cleanup runs after an abort. One `mediaFile` row created by
+  the token mutation can remain with `uploadCompleted = false` until the meeting ends
+  (`MediaFileDAO.deleteByMeetingId`), invisible in `v_mediaFile`, and its token entry in
+  bbb-web's `mediaUploadAuthzTokens` expires unused; that residual row is the accepted cost
+  of stopping all network work on Cancel, and a best-effort cleanup poll on abort is the
+  alternative if no residual row is wanted.
 - The decision logic is pure in `media-file/upload-token.ts`, tested by
-  `media-file/upload-token.test.mjs` with fake timers (11 cases).
+  `media-file/upload-token.test.mjs` with fake timers (17 cases, including synchronous
+  throw/abort, deferred in-flight polls and the documented 5 s / 5 s / 120 s timings).
 
 `maxMediaFileUpload` is enforced in three places: the pre-check refuses a declared
 `x-original-content-length` over the cap before nginx loads the body, the nginx location caps the

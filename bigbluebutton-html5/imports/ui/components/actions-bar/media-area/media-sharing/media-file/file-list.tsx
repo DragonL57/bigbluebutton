@@ -55,6 +55,7 @@ interface FileListProps {
   onRetry: () => void;
   onPlay: (mediaFileId: string) => void;
   onRemove: (mediaFileId: string) => void;
+  disabled?: boolean;
 }
 
 const FileList: React.FC<FileListProps> = ({
@@ -67,6 +68,7 @@ const FileList: React.FC<FileListProps> = ({
   onRetry,
   onPlay,
   onRemove,
+  disabled = false,
 }) => (
   <Styled.ListSection>
     <Styled.ListTitle>{intl.formatMessage(intlMessages.listTitle)}</Styled.ListTitle>
@@ -115,11 +117,13 @@ const FileList: React.FC<FileListProps> = ({
                 label={intl.formatMessage(intlMessages.listPlay)}
                 ariaLabel={`${intl.formatMessage(intlMessages.listPlay)} ${file.filename}`}
                 size="sm"
+                disabled={disabled}
                 iconStart={<PlayArrowIcon />}
                 onClick={() => onPlay(file.mediaFileId)}
               />
               <Styled.RemoveButton
                 size="small"
+                disabled={disabled}
                 aria-label={`${intl.formatMessage(intlMessages.listRemove)} ${file.filename}`}
                 title={`${intl.formatMessage(intlMessages.listRemove)} ${file.filename}`}
                 data-test={`removeMediaFile-${file.mediaFileId}`}

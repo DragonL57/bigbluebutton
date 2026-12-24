@@ -243,7 +243,7 @@ const MediaSharingModal: React.FC<MediaSharingModalProps> = ({
       const dialog = dialogRef.current;
       if (!dialog) return;
       const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
-        .filter((element) => element.getClientRects().length > 0);
+        .filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0);
       if (focusable.length === 0) {
         e.preventDefault();
         return;

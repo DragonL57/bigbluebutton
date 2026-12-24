@@ -54,7 +54,7 @@ classes, and the open-guarded Escape listener; the Audio player item and sub-vie
 fork additions. Focus has one owner per close path: the media area `handleCloseMenu` owns modal,
 menu, Escape and overlay close and restores `mediaAreaButtonRef`, while the modal's
 `handleBackClick` owns Audio player sub-view Back and restores the `uploadMediaFile` grid button.
-The modal traps Tab and Shift+Tab inside the open dialog, and the upload view focuses its
+The modal traps Tab and Shift+Tab inside the open dialog among sequentially focusable elements (the hidden dropzone file input with `tabIndex={-1}` is excluded), and the upload view focuses its
 dropzone/picker on entry.
 
 ## Upload sub-view
@@ -134,10 +134,10 @@ visible.
 | No file chosen | choose prompt, optional drop hint, limits, list | Upload disabled |
 | File chosen, valid | filename, size, limits, list | Upload and play enabled |
 | File chosen, invalid | filename, size, limits, `role="alert"` reason | Upload disabled |
-| Uploading | progress bar and percentage, single footer Cancel upload | Cancel, back, close and unmount abort the XHR and stop the token poll and cleanup timers |
+| Uploading | progress bar and percentage, one persistent footer button labelled Cancel upload | Row Play/Remove disabled; the footer button stays mounted and keeps focus when its label flips; Cancel, back, close and unmount abort every live upload, including the token late watch |
 | Uploaded | selected file clears, session starts, list updates, sub-view closes | |
 | Upload failed | upload-failed or connection-lost alert, chosen file kept | Upload and play enabled for retry |
-| Token timeout | connection-lost alert at 5 seconds, chosen file kept | Upload and play enabled for retry; a late token removes its orphan mediaFile row and never starts an upload |
+| Token timeout | connection-lost alert at 5 seconds, chosen file kept | Upload and play enabled for retry; a late token removes its orphan mediaFile row and never starts an upload; the late watch stays abortable on back, close and unmount even after a retry |
 | List loading | named loading line | |
 | List empty | empty message naming the next action | Upload form stays usable |
 | List read failed | list alert and Try again | Retry reloads the subscription |
@@ -155,7 +155,7 @@ Upload mechanics follow the 4.0.8 presentation uploader: request the token with 
 `mediaRequestUploadToken` mutation, poll `v_mediaFile_uploadToken` with
 `fetchPolicy: 'network-only'`, then POST the file with `XMLHttpRequest` because `fetch` cannot
 report progress. `upload-token.ts` owns the timeout, late-response and abort states and
-`upload-token.test.mjs` drives them with fake timers: at `TOKEN_TIMEOUT` (5 seconds) the request
+`upload-token.test.mjs` drives them with fake timers (17 cases, including synchronous throw/abort and deferred in-flight responses): at `TOKEN_TIMEOUT` (5 seconds) the request
 rejects with the typed `token-timeout` error and stops accepting tokens. A late token response
 never resolves the upload or starts the POST; it only removes the orphan mediaFile row/token
 through the `removeFailedUpload`-equivalent `mediaFileRemove` mutation, polling every 5 seconds
@@ -164,8 +164,12 @@ with no upload token rejects as `token-refused`, a mutation refusal rejects as `
 and a pre-timeout poll error rejects as `network`. The upload service accepts an
 `AbortSignal`: cancel calls `xhr.abort()`, clears the token timeout, poll and late-cleanup timers,
 settles once with the abort tag, and never runs late cleanup after an abort; unmount does the
-same. `service.ts` is the one place for transport and error tagging; `component.tsx` orchestrates
-state and passes props to `upload-area.tsx` and `file-list.tsx`.
+same. A token mutation that throws or aborts synchronously clears both timers before it can
+poll. An aborted upload can leave one server-created `mediaFile` row (`uploadCompleted=false`,
+hidden from `v_mediaFile`, deleted at meeting end) until the meeting ends; that residual row is
+the accepted cost of stopping all network work on Cancel. `service.ts` is the one place for
+transport and error tagging; `component.tsx` orchestrates state and passes props to
+`upload-area.tsx` and `file-list.tsx`.
 
 ## Playback surface
 
@@ -417,8 +421,8 @@ edge case in this surface.
 | Picker is keyboard reachable | Tab to the dropzone, press Enter and Space, choose an audio file; focus enters on sub-view open, Back restores the `uploadMediaFile` grid button, Escape/close restores `mediaAreaButton` |
 | Dialog focus trap and Escape | Tab and Shift+Tab stay inside the open dialog; Escape closes only while open and restores the media area button |
 | Wrong type and oversize are refused before the body is read | upload a `.txt` and a file over the cap; filename stays, alert names the cause, Upload disabled |
-| Upload is cancellable | start a large upload, press Cancel upload: XHR, token poll and late-cleanup timers stop, no alert, chosen file stays, Upload is available again |
-| Token timeout removes the orphan | hold the token past 5 seconds: upload alerts connection-lost; a late token row removes the orphan `mediaFile` row and no upload POST starts |
+| Upload is cancellable | start a large upload, press Cancel, Back, close or unmount: XHR, token poll and late-cleanup timers stop, no further poll or POST occurs, no alert, chosen file stays, Upload is available again; row Play/Remove are disabled while uploading |
+| Token timeout removes the orphan | hold the token past 5 seconds: upload alerts connection-lost; a late token row removes the orphan `mediaFile` row and no upload POST starts; closing or backing out, including after a retry, stops the late-cleanup poll |
 | List states are explicit | observe loading line, empty message, a failed list with Try again, and a failed Play/Remove alert without disabling Upload |
 | Pill survives a narrow media area | shrink the window until the rectangle is under 380px wide and confirm the pill stays inside it and takes the width of its controls instead of a fixed 320px |
 | Pill has no empty tail | collapse to the pill and confirm the surface ends with the menu button, with no blank space at either end |

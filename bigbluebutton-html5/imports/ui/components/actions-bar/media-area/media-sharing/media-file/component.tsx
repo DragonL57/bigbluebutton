@@ -88,6 +88,13 @@ const MediaFileView: React.FC<MediaFileViewProps> = ({
   const abortRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
 
+  const controllersRef = useRef<Set<AbortController>>(new Set());
+
+  const abortUploads = useCallback(() => {
+    controllersRef.current.forEach((controller) => controller.abort());
+    controllersRef.current.clear();
+    abortRef.current = null;
+  }, []);
   const [startMediaFile] = useMutation(startMediaFileMutation);
   const [removeMediaFile] = useMutation(removeMediaFileMutation);
   const {
@@ -109,9 +116,8 @@ const MediaFileView: React.FC<MediaFileViewProps> = ({
   // Cancel, back, close and unmount all stop the request in flight, including the token poll.
   useEffect(() => () => {
     mountedRef.current = false;
-    abortRef.current?.abort();
-    abortRef.current = null;
-  }, []);
+    abortUploads();
+  }, [abortUploads]);
 
   const files: MediaFileRow[] = data?.mediaFile ?? [];
 
@@ -181,8 +187,6 @@ const MediaFileView: React.FC<MediaFileViewProps> = ({
       return intl.formatMessage(intlMessages.errorUploadFailed);
     }
     switch (error.tag) {
-      case 'abort':
-        return null;
       case 'http-status':
         return error.status === 413
           ? intl.formatMessage(intlMessages.errorTooLarge, { size: getSizeWithUnit(uploadSizeMax) })
@@ -204,6 +208,8 @@ const MediaFileView: React.FC<MediaFileViewProps> = ({
     setProgress(0);
     const controller = new AbortController();
     abortRef.current = controller;
+    controllersRef.current.add(controller);
+    let keepController = false;
 
     uploadMediaFile(
       selectedFile,
@@ -222,6 +228,7 @@ const MediaFileView: React.FC<MediaFileViewProps> = ({
         if (!mountedRef.current) return;
         // A deliberate cancel restores the form without logging or an alert.
         if (error instanceof MediaFileUploadError && error.tag === 'abort') return;
+        keepController = error instanceof MediaFileUploadError && error.tag === 'token-timeout';
         logger.error({
           logCode: 'media_file_service',
           extraInfo: { error },
@@ -230,6 +237,7 @@ const MediaFileView: React.FC<MediaFileViewProps> = ({
         if (message) setUploadErrorMessage(message);
       })
       .finally(() => {
+        if (!keepController) controllersRef.current.delete(controller);
         if (abortRef.current === controller) abortRef.current = null;
         if (mountedRef.current) setProgress(null);
       });
@@ -260,6 +268,7 @@ const MediaFileView: React.FC<MediaFileViewProps> = ({
               loading={loading}
               listError={Boolean(listError)}
               isMobile={isMobile}
+              disabled={uploading}
               actionError={listActionError}
               onRetry={() => {
                 setListActionError(null);
@@ -271,24 +280,15 @@ const MediaFileView: React.FC<MediaFileViewProps> = ({
           </Styled.Container>
         </Styled.UploadScrollArea>
         <ModalStyled.FooterContainer>
-          {uploading ? (
-            <BBButton
-              dataTest="cancelMediaFileUpload"
-              label={intl.formatMessage(intlMessages.cancel)}
-              variant="primary"
-              onClick={() => abortRef.current?.abort()}
-              fullWidth
-            />
-          ) : (
-            <BBButton
-              dataTest="uploadMediaFile"
-              label={intl.formatMessage(intlMessages.uploadButton)}
-              variant="primary"
-              disabled={!selectedFile || fileError !== null}
-              onClick={handleUploadAndPlay}
-              fullWidth
-            />
-          )}
+          <BBButton
+            dataTest={uploading ? 'cancelMediaFileUpload' : 'uploadMediaFile'}
+            label={intl.formatMessage(uploading ? intlMessages.cancel : intlMessages.uploadButton)}
+            variant="primary"
+            color={uploading ? 'danger' : undefined}
+            disabled={!uploading && (!selectedFile || fileError !== null)}
+            onClick={uploading ? abortUploads : handleUploadAndPlay}
+            fullWidth
+          />
         </ModalStyled.FooterContainer>
       </Styled.UploadModal>
     </>
