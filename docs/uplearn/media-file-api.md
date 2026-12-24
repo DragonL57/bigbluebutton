@@ -194,6 +194,10 @@ request ends in its timeout instead of waiting forever.
 The keys are `media.upload.tooLarge`, `media.upload.unsupportedFormat`, `media.upload.notPlayable`,
 `media.upload.emptyFile`, `media.upload.invalidName` and `media.upload.failed`.
 
+Refusals that happen before the body is read still report against the token's `mediaFileId`; an
+unsupported extension answers HTTP 415 `unsupported-extension`, an invalid name HTTP 400, and no
+file is stored. `MediaControllerUploadFailureSpec` covers the unsupported-extension path.
+
 Token timeout contract (matching upstream 4.0.8 presentation upload):
 
 - The client gives up at `TOKEN_TIMEOUT` (5 seconds) and rejects the upload with the typed

@@ -160,6 +160,7 @@ class MediaController {
       respondText(403, 'no-meeting')
       return
     }
+    def mediaFileId = mediaUploadToken.mediaFileId
 
     def file = request.getFile('fileUpload')
     if (file == null || file.empty) {
@@ -188,7 +189,6 @@ class MediaController {
       return
     }
 
-    def mediaFileId = mediaUploadToken.mediaFileId
     File uploadDir = Util.createMediaDir(meetingId, mediaService.getMediaDir(), mediaFileId)
     if (uploadDir == null) {
       log.error("Media upload failed. Could not create the upload directory for " + mediaFileId)
