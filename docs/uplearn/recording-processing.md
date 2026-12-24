@@ -2,7 +2,8 @@
 
 Runbook for queueing the heavy `rap:process` recording step while any BigBlueButton
 meeting is active. The contract is `doc-7` in the home repo. This is a queue and
-scheduling change only; the 720p encoder and the Drive upload hook are unchanged.
+scheduling change only; the 4.0.8 archive worker split, 720p encoder and the Drive
+upload hook are unchanged.
 
 ## Queue split
 
@@ -16,8 +17,18 @@ The `process:video` worker assembles its audio track with `BigBlueButton::AudioE
 
 | Worker | Queues | Runs |
 |---|---|---|
-| `bbb-rap-resque-worker.service` | `rap:archive`, `rap:publish`, `rap:sanity`, `rap:captions`, `rap:events` | Always |
+| `bbb-rap-archive-worker.service` | `rap:archive` | Always; `COUNT=1` |
+| `bbb-rap-resque-worker.service` | `rap:publish`, `rap:sanity`, `rap:captions`, `rap:events` | Always |
 | `uplearn-bbb-process-worker.service` | `rap:process` | Only while `getMeetings` returns no meeting |
+
+BigBlueButton 4.0.8 (since 4.0.5) archives each meeting on
+`bbb-rap-archive-worker.service`, so an archive starts when a meeting ends and does
+not wait behind recordings still processing. The `bbb-record-core` postinst enables
+the archive worker and starts it when `bbb-rap-resque-worker.service` is active;
+`bbb-rap-resque-worker.service` also has `Wants=bbb-rap-archive-worker.service`.
+Keep `COUNT=1` on the archive worker: each archive rewrites `events.xml` and trims
+the recording's events in Redis, so two archives of the same meeting must not run at
+the same time. `rap:events` stays on `bbb-rap-resque-worker.service`.
 
 `rap:publish` stays on the always-on worker because the Drive upload is light
 compared with ffmpeg. A finished `rap:process` job hands off to publish without
@@ -58,6 +69,10 @@ recording it is currently processing and exits; the remaining jobs stay in
 Redis under `resque:queue:rap:process`. The next job starts only after the gate
 sees an empty meeting list.
 
+The gate stops only `uplearn-bbb-process-worker.service`.
+`bbb-rap-resque-worker.service` and `bbb-rap-archive-worker.service` keep running
+while classes are active.
+
 Mid-render pause is not supported. `ProcessWorker` removes its process
 directory and `video.rb` writes its done marker only at the end, so a killed
 render starts again from zero. Do not send `SIGKILL`, `systemctl kill` or
@@ -74,19 +89,23 @@ journalctl -u uplearn-bbb-process-gate.service -n 20 --no-pager
 systemctl show uplearn-bbb-process-worker -p ActiveState -p SubState
 ```
 
-Check the queue and the base worker environment:
+Check the queue lengths and the worker environments:
 
 ```bash
 redis-cli LLEN resque:queue:rap:process
+redis-cli LLEN resque:queue:rap:archive
 systemctl show bbb-rap-resque-worker -p Environment
+systemctl show bbb-rap-archive-worker -p Environment
 ```
 
-The base worker must not contain `rap:process` in `QUEUE`.
+The base worker must not contain `rap:process` or `rap:archive` in `QUEUE`.
+The archive worker must contain `rap:archive` and `COUNT=1`.
 
-Check whether a render is still running:
+Check whether a render or an archive is still running:
 
 ```bash
 pgrep -af 'process/video.rb'
+pgrep -af 'archive/archive.rb'
 ```
 
 Stop or start the process worker by hand:
@@ -118,37 +137,78 @@ the process job.
 
 Install the script and units with the `bbb-record-core` package or copy them to
 the host. The package enables the timer inside `configure`/`upgrade` but does
-not start it. Before replacing the package or restarting the base worker:
+not start it. Before replacing the package or restarting the recording workers:
 
 1. Stop the gate timer so it does not start the process worker during the
    change: `systemctl stop uplearn-bbb-process-gate.timer`. On a first rollout
    the unit does not exist yet; skip this step.
 2. Wait for `pgrep -af 'process/video.rb'` to be empty, or wait for the current
    render's done marker `/var/bigbluebutton/recording/status/processed/<id>-video.done`.
-3. Install the new package and restart `bbb-rap-starter` and
-   `bbb-rap-resque-worker` only after the render has drained.
-4. Confirm the base worker's environment no longer has `rap:process`.
-5. Enable and start the timer:
+   Wait for `pgrep -af 'archive/archive.rb'` to be empty too, or for the current
+   archive's done marker under `/var/bigbluebutton/recording/status/archived/`.
+3. Install the new package. The 4.0.8 postinst sets `playback_host` in
+   `/usr/local/bigbluebutton/core/scripts/bigbluebutton.yml` from the
+   `bigbluebutton.web.serverURL` in `/etc/bigbluebutton/bbb-web.properties` when
+   present, then from the packaged properties file. It starts
+   `bbb-rap-resque-worker`, which starts `bbb-rap-archive-worker` through `Wants=`
+   when the main worker was down; when the main worker was already active the
+   postinst enables and starts the archive worker directly. It also starts
+   `bbb-rap-starter` and `bbb-rap-caption-inbox` and enables
+   `uplearn-bbb-process-gate.timer`. It starts rather than restarts, so a worker
+   that was already running keeps the code it started with. Restart the recording
+   workers after the drains:
+
+   ```bash
+   systemctl restart bbb-rap-starter
+   systemctl restart bbb-rap-resque-worker bbb-rap-archive-worker
+   ```
+
+   On a 4.0.4 server the archive worker unit does not exist before this install;
+   the postinst enables and starts it.
+4. Confirm the base worker's environment has neither `rap:process` nor
+   `rap:archive`, and the archive worker's environment has `rap:archive`.
+5. Confirm the archive worker is active and `redis-cli LLEN resque:queue:rap:archive`
+   returns 0. Jobs still queued for publish, sanity, captions or events stay in
+   Redis across the restart.
+6. Enable and start the timer:
    `systemctl enable --now uplearn-bbb-process-gate.timer`.
-6. Run one gate tick with no active class and read the journal line:
+7. Run one gate tick with no active class and read the journal line:
    `systemctl start uplearn-bbb-process-gate.service`; expect `meetings=0` and
    `action=start` when the worker is down.
 
-Do not run a package install or `bbb-rap-resque-worker` restart while a
-recording is mid-render: the stop sends TERM. The drain check above is required,
+Do not run a package install or a `bbb-rap-resque-worker` or
+`bbb-rap-archive-worker` restart while a recording is mid-render or mid-archive:
+the stop sends TERM and loses the running job. The drain check above is required,
 not optional.
 
 ## Rollback
 
+Rolling back the class-aware process split:
+
 1. `systemctl stop uplearn-bbb-process-gate.timer`.
 2. Start the process worker manually if processing must run:
    `systemctl start uplearn-bbb-process-worker`.
-3. Restore `rap:process` to `bbb-rap-resque-worker.service`'s `QUEUE` line.
+3. Restore `rap:process` to `bbb-rap-resque-worker.service`'s `QUEUE` line:
+   `rap:publish,rap:process,rap:sanity,rap:captions,rap:events`. The 4.0.8 archive
+   worker keeps `rap:archive`; leave it off the base worker for this rollback.
 4. Restart `bbb-rap-resque-worker` only after `pgrep -af 'process/video.rb'`
    is empty.
 5. Stop the process worker so it does not compete with the base worker:
    `systemctl stop uplearn-bbb-process-worker`.
-6. If the queue split is abandoned, disable the timer and remove or mask the new
+6. If the process split is abandoned, disable the timer and remove or mask the new
    units. A later `bbb-record-core` install copies the units back and enables
    the timer, so a permanent rollback also reverts the `after-install.sh` line.
    Jobs in `resque:queue:rap:process` are then picked up by the base worker.
+
+Rolling back the 4.0.8 archive split to the 4.0.4 layout:
+
+1. Wait for `pgrep -af 'archive/archive.rb'` to be empty and
+   `redis-cli LLEN resque:queue:rap:archive` to return 0.
+2. Mask and stop the archive worker:
+   `systemctl mask --now bbb-rap-archive-worker.service`. Mask it instead of
+   only disabling it because `bbb-rap-resque-worker.service` has
+   `Wants=bbb-rap-archive-worker.service` and would start it again.
+3. Add `rap:archive` to `bbb-rap-resque-worker.service`'s `QUEUE` line:
+   `rap:publish,rap:archive,rap:sanity,rap:captions,rap:events`.
+4. Restart `bbb-rap-resque-worker` after the drains above. Jobs already in
+   `resque:queue:rap:archive` are then picked up by the base worker.

@@ -96,7 +96,8 @@ Copy the deb to `uplearn-prod`, install it with
 `dpkg -i --force-confdef --force-confold`, then restart:
 
 ```bash
-systemctl restart bbb-rap-starter bbb-rap-resque-worker
+systemctl restart bbb-rap-starter
+systemctl restart bbb-rap-resque-worker bbb-rap-archive-worker
 ```
 
 The hook runs synchronously after `publish:video` with `-m <meeting-id> -f video`:
@@ -224,7 +225,8 @@ produce a new local copy unless the school requests it.
 2. `systemctl disable --now uplearn-bbb-drive-sync.timer`.
 3. Restore `/usr/local/sbin/uplearn-bbb-raw-clean.sh` from
    `/root/upl-137-backup-20261217/uplearn-bbb-raw-clean.sh`.
-4. `systemctl restart bbb-rap-starter bbb-rap-resque-worker`.
+4. `systemctl restart bbb-rap-starter`,
+   `systemctl restart bbb-rap-resque-worker bbb-rap-archive-worker`.
 5. Set `bigbluebuttonbn_recording_safe_formats` back to `presentation` and purge caches.
 6. Leave already-published Drive links in place. New recordings return to the
    presentation player.
