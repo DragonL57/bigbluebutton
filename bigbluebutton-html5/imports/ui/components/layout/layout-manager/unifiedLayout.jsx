@@ -62,6 +62,7 @@ const UnifiedLayout = (props) => {
   const prevIsResizing = usePrevious(isResizing);
   const { isPresentationEnabled } = props;
 
+  // eslint-disable-next-line no-use-before-define
   const throttledCalculatesLayout = throttle(() => calculatesLayout(),
     50, { trailing: true, leading: true });
 
@@ -78,15 +79,17 @@ const UnifiedLayout = (props) => {
   }, []);
 
   useEffect(() => {
-    if (deviceType === null) return () => null;
+    if (deviceType === null) return undefined;
 
     if (deviceType !== prevDeviceType) {
       // reset layout if deviceType changed
       // not all options is supported in all devices
+      // eslint-disable-next-line no-use-before-define
       init();
     } else {
       throttledCalculatesLayout();
     }
+    return undefined;
   }, [input, deviceType, isRTL, fontSize, fullscreen, isPresentationEnabled]);
 
   const calculatesDropAreas = (sidebarNavWidth, sidebarContentWidth, cameraDockBounds) => {
@@ -336,8 +339,7 @@ const UnifiedLayout = (props) => {
 
   // Space the audio player asks for, and what is left for everything else. A bottom band takes the
   // height off the content; a top band moves the content down by the same amount. The gap keeps the
-  // row from touching the content it shares the area with. A video asks for nothing here: it claims
-  // the area the way a screenshare and an external video do.
+  // row from touching the content it shares the area with.
   const calculatesMediaPlayerBand = (bounds) => {
     const { hasMediaPlayer, height, position } = mediaPlayerInput;
     if (!hasMediaPlayer || height <= 0) {

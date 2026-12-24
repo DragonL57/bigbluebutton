@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useMutation } from '@apollo/client';
 import IconButton from '@mui/material/IconButton';
 import CloseIcon from '@mui/icons-material/Close';
@@ -142,17 +142,26 @@ const intlMessages = defineMessages({
   },
   uploadMediaFileLabel: {
     id: 'app.mediaFile.modal.uploadFile',
-    description: 'Upload a media file button',
+    description: 'Audio player button',
   },
   uploadMediaFileTooltip: {
     id: 'app.mediaFile.modal.uploadFileTooltip',
-    description: 'Tooltip for the upload media file button',
+    description: 'Tooltip for the Audio player button',
   },
   confirmLabel: {
     id: 'app.actionsBar.actionsDropdown.confirmLabel',
     description: 'Confirm button label',
   },
 });
+
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ');
 
 const MediaSharingModal: React.FC<MediaSharingModalProps> = ({
   open, onClose, intl, amIPresenter = false, isConnected,
@@ -212,6 +221,51 @@ const MediaSharingModal: React.FC<MediaSharingModalProps> = ({
     onClose();
   };
 
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const focusMediaFileTriggerRef = useRef(false);
+
+  // Back from the Audio player sub-view returns focus to the grid item that opened it.
+  // Closing the whole modal is owned by the media-area button's handleCloseMenu.
+  useEffect(() => {
+    if (!open || currentView !== 'main' || !focusMediaFileTriggerRef.current) return;
+    focusMediaFileTriggerRef.current = false;
+    const trigger = gridRef.current?.querySelector<HTMLElement>('[data-test="uploadMediaFile"] button');
+    trigger?.focus();
+  }, [open, currentView]);
+
+  // Keep Tab and Shift+Tab inside the open dialog.
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const handleTabKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== KEYS.TAB) return;
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
+        .filter((element) => element.getClientRects().length > 0);
+      if (focusable.length === 0) {
+        e.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      const inside = active instanceof Node && dialog.contains(active);
+      if (e.shiftKey) {
+        if (!inside || active === first) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (!inside || active === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', handleTabKeyDown);
+    return () => document.removeEventListener('keydown', handleTabKeyDown);
+  }, [open]);
+
   useEffect(() => {
     if (!open) return undefined;
 
@@ -227,6 +281,7 @@ const MediaSharingModal: React.FC<MediaSharingModalProps> = ({
   if (!open) return null;
 
   const handleBackClick = () => {
+    focusMediaFileTriggerRef.current = currentView === 'mediaFile';
     setCurrentView('main');
   };
 
@@ -250,7 +305,11 @@ const MediaSharingModal: React.FC<MediaSharingModalProps> = ({
   const renderContent = () => {
     if (currentView === 'main') {
       return (
-        <Styled.MediaGrid className="bbb-media-sharing__options" isMobile={isMobile}>
+        <Styled.MediaGrid
+          ref={gridRef}
+          className="bbb-media-sharing__options"
+          isMobile={isMobile}
+        >
           <ScreenshareButtonContainer {...{
             amIPresenter,
             isConnected,
@@ -498,6 +557,7 @@ const MediaSharingModal: React.FC<MediaSharingModalProps> = ({
     <Styled.Overlay onClick={handleClose}>
       {/* Stop propagation so that clicking inside the modal doesn't close it */}
       <Styled.ModalContainer
+        ref={dialogRef}
         role="dialog"
         aria-labelledby={amIPresenter ? 'media-sharing-title' : undefined}
         aria-label={!amIPresenter ? intl.formatMessage(intlMessages.mediaSharingTitle) : undefined}

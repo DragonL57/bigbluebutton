@@ -82,7 +82,7 @@ location ~ "^\/bigbluebutton\/media\/(?<media_meeting>[a-z0-9-]+)\/(?<media_id>[
 	auth_request /bigbluebutton/media/checkAuthorization;
 
 	# The name on disk is derived from mediaFileId; the name in the URL only carries
-	# the extension so the browser can pick its player.
+	# the extension so the browser can pick its audio element.
 	alias /var/bigbluebutton/media/$media_meeting/$media_meeting/$media_id/$media_id.$media_ext;
 
 	types {
@@ -91,8 +91,6 @@ location ~ "^\/bigbluebutton\/media\/(?<media_meeting>[a-z0-9-]+)\/(?<media_id>[
 		audio/aac                     aac;
 		audio/ogg                     ogg;
 		audio/wav                     wav;
-		video/webm                    webm;
-		video/mp4                     mp4;
 	}
 }
 

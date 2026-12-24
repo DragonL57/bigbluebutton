@@ -14,31 +14,30 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Mime whitelist for media file upload (fork feature), the counterpart of
+ * Mime whitelist for audio file upload (fork feature), the counterpart of
  * SupportedFileTypes and MimeTypeUtils for presentations.
  *
  * The same list is advertised to the client in
  * bigbluebutton-html5/private/config/settings.yml under public.mediaFile and
- * documented in docs/docs/development/api.md. All three change together.
+ * documented in docs/uplearn/media-file-api.md. Both places change together.
  *
- * Only formats a browser decodes without a plugin are listed. m4v and mov are left
- * out on purpose: browsers refuse video/x-m4v and video/quicktime even when the
- * codecs inside are supported.
+ * Only audio formats a browser decodes without a plugin are listed. m4v and mov are
+ * left out on purpose: they are not audio uploads, and browsers refuse video/x-m4v
+ * and video/quicktime even when the codecs inside are supported. The video/mp4 and
+ * video/quicktime values below are Tika aliases for the .m4a container only.
  */
 public class MediaFileTypes {
   private static Logger log = LoggerFactory.getLogger(MediaFileTypes.class);
 
   /**
    * Measured with the Tika 3.3.2 that this build ships, against one generated sample per
-   * format: mp3 audio/mpeg, m4a audio/mp4, aac audio/x-aac, ogg audio/vorbis or
-   * application/ogg, wav audio/vnd.wave, webm video/webm, mp4 video/mp4 or
-   * video/quicktime depending on the container brand.
+   * audio format: mp3 audio/mpeg, m4a audio/mp4, aac audio/x-aac or audio/aac, ogg
+   * audio/vorbis or application/ogg, wav audio/vnd.wave or audio/wav.
    *
    * The registered type of each container is listed beside the measured one because the
-   * detector reports a brand, not an extension: the same mp4 comes back as video/mp4 when
-   * the brand is mp42 and as video/quicktime when it is isom. A mov renamed to mp4 passes
-   * for the same reason; the extension gate is what keeps the upload to media, and a
-   * QuickTime file is still a media file a browser may play.
+   * detector reports a brand, not an extension: an m4a container can come back as audio/mp4,
+   * video/mp4 or video/quicktime depending on the brand. MP4 and QUICKTIME are aliases for
+   * m4a only; the extension gate is what keeps the upload to the audio whitelist.
    */
   private static final String MP3 = "audio/mpeg";
   private static final String M4A = "audio/mp4";
@@ -49,8 +48,6 @@ public class MediaFileTypes {
   private static final String OGG_APPLICATION = "application/ogg";
   private static final String WAV = "audio/wav";
   private static final String WAV_VND = "audio/vnd.wave";
-  private static final String WEBM = "video/webm";
-  private static final String WEBM_AUDIO = "audio/webm";
   private static final String MP4 = "video/mp4";
   private static final String QUICKTIME = "video/quicktime";
 
@@ -65,8 +62,6 @@ public class MediaFileTypes {
       put("aac", Arrays.asList(AAC, AAC_ALT));
       put("ogg", Arrays.asList(OGG, OGG_VORBIS, OGG_APPLICATION));
       put("wav", Arrays.asList(WAV, WAV_VND));
-      put("webm", Arrays.asList(WEBM, WEBM_AUDIO));
-      put("mp4", Arrays.asList(MP4, M4A, QUICKTIME));
     }
   };
 

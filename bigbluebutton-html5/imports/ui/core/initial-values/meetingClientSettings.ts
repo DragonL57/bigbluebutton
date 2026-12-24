@@ -245,8 +245,6 @@ export const meetingClientSettingsInitialValues: MeetingClientSettings = {
         { extension: '.aac', mime: 'audio/aac' },
         { extension: '.ogg', mime: 'audio/ogg' },
         { extension: '.wav', mime: 'audio/wav' },
-        { extension: '.webm', mime: 'video/webm' },
-        { extension: '.mp4', mime: 'video/mp4' },
       ],
     },
     kurento: {

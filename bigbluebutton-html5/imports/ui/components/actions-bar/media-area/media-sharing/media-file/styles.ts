@@ -1,13 +1,28 @@
-import styled from 'styled-components';
-import { borderRadius } from '/imports/ui/stylesheets/styled-components/general';
-import { fontSizeSmaller, textFontWeight } from '/imports/ui/stylesheets/styled-components/typography';
+import styled, { css } from 'styled-components';
+import Dropzone from 'react-dropzone';
+import { BBButton, spacingSmall, spacingSmallMedium } from '@bigbluebutton/bbb-ui-components-react';
+import IconButton from '@mui/material/IconButton';
+import Icon from '/imports/ui/components/common/icon/component';
 import {
+  borderSize,
+  borderRadiusRounded,
+} from '/imports/ui/stylesheets/styled-components/general';
+import {
+  fontSizeBase,
+  fontSizeSmall,
+  fontSizeSmaller,
+  headingsFontWeight,
+  textFontWeight,
+} from '/imports/ui/stylesheets/styled-components/typography';
+import {
+  appsPanelTextColor,
   colorDanger,
   colorGrayLight,
-  colorPrimary,
+  colorGrayUserListToolbar,
+  colorLink,
   colorOffWhite,
+  colorPrimary,
   colorText,
-  appsPanelTextColor,
 } from '/imports/ui/stylesheets/styled-components/palette';
 
 const Container = styled.div`
@@ -17,20 +32,46 @@ const Container = styled.div`
   padding: 0 1.5rem 1rem;
   width: 100%;
   box-sizing: border-box;
+  text-align: left;
 `;
 
-const UploadArea = styled.label<{ $dragging?: boolean }>`
+// The picker is react-dropzone's own root, so drag and drop stay the library's gesture and
+// the same root takes focus, Enter and Space before opening the native picker.
+const DropzoneRoot = styled(Dropzone)<{ $hasError?: boolean }>`
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  padding: 1.5rem;
-  border: 1px ${({ $dragging }) => ($dragging ? 'solid' : 'dashed')} ${colorPrimary};
-  border-radius: ${borderRadius};
-  background-color: ${({ $dragging }) => ($dragging ? colorOffWhite : 'transparent')};
+  gap: ${spacingSmall};
+  width: 100%;
+  box-sizing: border-box;
+  padding: 1.25rem 1rem;
+  border: 1px dashed ${({ $hasError }) => ($hasError ? colorDanger : colorPrimary)};
+  border-radius: ${borderRadiusRounded};
+  background-color: transparent;
   cursor: pointer;
   text-align: center;
+
+  &:hover {
+    border-style: solid;
+    background-color: ${colorGrayUserListToolbar};
+  }
+
+  &:focus-within {
+    border-style: solid;
+    background-color: ${colorGrayUserListToolbar};
+    box-shadow: 0 0 0 ${borderSize} ${colorPrimary};
+  }
+
+  &:focus-visible {
+    outline: ${borderSize} solid ${colorPrimary};
+    outline-offset: 2px;
+  }
+
+  &.isDragActive {
+    border-style: solid;
+    background-color: ${colorGrayUserListToolbar};
+  }
 
   &[aria-disabled="true"] {
     cursor: not-allowed;
@@ -39,32 +80,70 @@ const UploadArea = styled.label<{ $dragging?: boolean }>`
   }
 `;
 
-const FileInput = styled.input`
-  display: none;
+const DropPrompt = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
 `;
 
-const FileName = styled.span`
+const ChooseFile = styled.span`
+  color: ${colorLink};
+  font-size: ${fontSizeSmall};
+  font-weight: ${headingsFontWeight};
+  text-decoration: underline;
+`;
+
+const DropHint = styled.span`
+  color: ${appsPanelTextColor};
+  font-size: ${fontSizeSmaller};
+`;
+
+const SelectedFile = styled.div`
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: ${spacingSmall};
+  max-width: 100%;
+  min-width: 0;
+`;
+
+const SelectedFileName = styled.span`
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: ${colorText};
-  font-weight: ${textFontWeight};
-  word-break: break-all;
+  font-size: ${fontSizeSmall};
+  font-weight: ${headingsFontWeight};
+`;
+
+const SelectedFileSize = styled.span`
+  flex: 0 0 auto;
+  color: ${appsPanelTextColor};
+  font-size: ${fontSizeSmaller};
+  white-space: nowrap;
 `;
 
 const LimitsText = styled.span`
   color: ${appsPanelTextColor};
   font-size: ${fontSizeSmaller};
+  line-height: 1.35;
 `;
 
 const ProgressWrapper = styled.div`
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: ${spacingSmall};
 `;
 
 const ProgressTrack = styled.div`
-  flex: 1;
+  flex: 1 1 auto;
   height: 0.5rem;
   background-color: ${colorGrayLight};
-  border-radius: ${borderRadius};
+  border-radius: ${borderRadiusRounded};
   overflow: hidden;
 `;
 
@@ -74,9 +153,44 @@ const ProgressFill = styled.div<{ $percent: number }>`
   background-color: ${colorPrimary};
 `;
 
-const ErrorText = styled.span`
+const ErrorText = styled.p`
+  margin: 0;
   color: ${colorDanger};
-  font-weight: ${textFontWeight};
+  font-size: ${fontSizeSmall};
+  font-weight: ${headingsFontWeight};
+  line-height: 1.35;
+`;
+
+const ListSection = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${spacingSmall};
+  min-width: 0;
+`;
+
+const ListTitle = styled.h3`
+  margin: 0;
+  color: ${colorText};
+  font-size: ${fontSizeBase};
+  font-weight: ${headingsFontWeight};
+`;
+
+const ListMessage = styled.p`
+  margin: 0;
+  color: ${appsPanelTextColor};
+  font-size: ${fontSizeSmaller};
+  line-height: 1.35;
+`;
+
+const ListErrorBlock = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: ${spacingSmall};
+`;
+
+const RetryButton = styled(BBButton)`
+  align-self: flex-start;
 `;
 
 const FileList = styled.ul`
@@ -85,28 +199,48 @@ const FileList = styled.ul`
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: ${spacingSmall};
+  min-width: 0;
   overflow-y: auto;
 `;
 
-const FileRow = styled.li`
+const FileInfo = styled.div`
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem 0.75rem;
-  background-color: ${colorOffWhite};
-  border-radius: ${borderRadius};
+  gap: ${spacingSmall};
+  flex: 1 1 auto;
+  min-width: 0;
+`;
+
+const FileIcon = styled(Icon)`
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 1.25em;
+  height: 1em;
+  font-size: 1.125rem;
+  color: ${colorPrimary};
+`;
+
+const FileText = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  flex: 1 1 auto;
+  min-width: 0;
 `;
 
 const FileRowName = styled.span`
-  flex: 1;
+  min-width: 0;
   color: ${colorText};
-  word-break: break-all;
+  font-size: ${fontSizeSmall};
+  font-weight: ${textFontWeight};
+  line-height: 1.3;
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
 `;
 
 const FileRowMeta = styled.span`
@@ -115,24 +249,80 @@ const FileRowMeta = styled.span`
   white-space: nowrap;
 `;
 
-const ListTitle = styled.span`
-  color: ${colorText};
-  font-weight: ${textFontWeight};
+const FileRowActions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: 0 0 auto;
+`;
+
+const RemoveButton = styled(IconButton)`
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+  color: ${appsPanelTextColor};
+
+  &:hover {
+    color: ${colorDanger};
+    background-color: transparent;
+  }
+
+  &:focus-visible {
+    outline: ${borderSize} solid ${colorPrimary};
+    outline-offset: 2px;
+  }
+`;
+
+// The row keeps the desktop single line: info takes the free width and the actions stay at
+// the end. On the mobile modal the media-sharing modal narrows to 70%, so the actions move
+// to their own row below the info.
+const FileRow = styled.li<{ $stacked?: boolean }>`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: ${spacingSmallMedium};
+  padding: ${spacingSmall} ${spacingSmallMedium};
+  background-color: ${colorOffWhite};
+  border-radius: ${borderRadiusRounded};
+  min-width: 0;
+
+  ${({ $stacked }) => $stacked && css`
+    flex-wrap: wrap;
+    align-items: flex-start;
+
+    ${FileRowActions} {
+      width: 100%;
+      justify-content: flex-end;
+    }
+  `}
 `;
 
 export default {
   Container,
-  UploadArea,
-  FileInput,
-  FileName,
+  DropzoneRoot,
+  DropPrompt,
+  ChooseFile,
+  DropHint,
+  SelectedFile,
+  SelectedFileName,
+  SelectedFileSize,
   LimitsText,
   ProgressWrapper,
   ProgressTrack,
   ProgressFill,
   ErrorText,
+  ListSection,
+  ListTitle,
+  ListMessage,
+  ListErrorBlock,
+  RetryButton,
   FileList,
-  FileRow,
+  FileInfo,
+  FileIcon,
+  FileText,
   FileRowName,
   FileRowMeta,
-  ListTitle,
+  FileRowActions,
+  RemoveButton,
+  FileRow,
 };

@@ -7,7 +7,6 @@ import {
   fontSizeSmaller,
   textFontWeight,
 } from '/imports/ui/stylesheets/styled-components/typography';
-import { smallOnly } from '/imports/ui/stylesheets/styled-components/breakpoints';
 import {
   colorPrimary,
   colorOffWhite,
@@ -31,10 +30,10 @@ interface RectProps {
 }
 
 // The controls live in their own row the layout engine reserves, so they never sit on top of
-// the slides or the picture. The shape follows the other surfaces of the room: the same large
-// corner as the presentation, the screenshare and the shared notes, and a gap above instead of a
-// shared edge. Only the compact width is chosen here: the band spans the media area in the bar
-// density and shrinks into one corner in the pill density, where it hugs its own controls.
+// the slides. The shape follows the other surfaces of the room: the same large corner as the
+// presentation, the screenshare and the shared notes, and a gap above instead of a shared edge.
+// Only the compact width is chosen here: the band spans the media area in the bar density and
+// shrinks into one corner in the pill density, where it hugs its own controls.
 const Band = styled.div<RectProps & { $pill?: boolean; $alignEnd?: boolean }>`
   position: absolute;
   top: ${({ $top }) => $top}px;
@@ -63,27 +62,7 @@ const Band = styled.div<RectProps & { $pill?: boolean; $alignEnd?: boolean }>`
   `}
 `;
 
-// The picture gets its own rectangle above the band, and the band is never drawn over it.
-const ContentFrame = styled.div<RectProps>`
-  position: absolute;
-  top: ${({ $top }) => $top}px;
-  left: ${({ $left }) => $left}px;
-  width: ${({ $width }) => $width}px;
-  height: ${({ $height }) => $height}px;
-  z-index: ${({ $zIndex }) => $zIndex};
-  overflow: hidden;
-  background-color: #000;
-  border-radius: ${lgBorderRadius};
-`;
-
-const Video = styled.video`
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-`;
-
-// An audio file has no picture, so the element only exists to carry the sound.
+// The element carries the sound; the band is its whole visual.
 const AudioMedia = styled.audio`
   display: none;
 `;
@@ -118,6 +97,11 @@ const IconButton = styled.button`
     background-color: rgba(0, 0, 0, 0.08);
   }
 
+  &:focus-visible {
+    outline: 2px solid ${colorPrimary};
+    outline-offset: 2px;
+  }
+
   &:disabled {
     opacity: 0.38;
     cursor: default;
@@ -148,6 +132,11 @@ const MenuTrigger = styled.button`
   &:hover {
     background-color: rgba(0, 0, 0, 0.08);
   }
+
+  &:focus-visible {
+    outline: 2px solid ${colorPrimary};
+    outline-offset: 2px;
+  }
 `;
 
 const TimeLabel = styled.span`
@@ -158,18 +147,15 @@ const TimeLabel = styled.span`
   white-space: nowrap;
 `;
 
-const MediaKind = styled.span`
+const FileName = styled.span`
   flex: 0 1 auto;
+  min-width: 0;
+  max-width: 220px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 220px;
   color: ${colorText};
   font-size: ${fontSizeSmaller};
-
-  @media ${smallOnly} {
-    display: none;
-  }
 `;
 
 interface SliderProps {
@@ -190,6 +176,11 @@ const Slider = styled.input<SliderProps>`
   cursor: pointer;
   appearance: none;
   -webkit-appearance: none;
+
+  &:focus-visible {
+    outline: 2px solid ${colorPrimary};
+    outline-offset: 2px;
+  }
 
   &:disabled {
     opacity: 0.38;
@@ -266,6 +257,11 @@ const StartOverlay = styled.button`
   font-size: ${fontSizeBase};
   font-weight: ${textFontWeight};
   border-radius: inherit;
+
+  &:focus-visible {
+    outline: 2px solid ${colorPrimary};
+    outline-offset: 2px;
+  }
 `;
 
 const Notice = styled.span`
@@ -278,14 +274,12 @@ const Notice = styled.span`
 
 export default {
   Band,
-  ContentFrame,
-  Video,
   AudioMedia,
   Row,
   IconButton,
   MenuTrigger,
   TimeLabel,
-  MediaKind,
+  FileName,
   Slider,
   VolumeControl,
   StopItem,

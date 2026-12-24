@@ -1,9 +1,5 @@
 import Auth from '/imports/ui/services/auth';
 
-// The media area shows one content at a time, and the generic content slot is how a component
-// outside the presentation claims it: the pile entry opens the area, keeps the cameras in their dock
-// and hands back the rectangle the content stands in.
-export const MEDIA_FILE_GENERIC_CONTENT_ID = 'mediaFilePlayer';
 export interface MediaPlayerRow {
   mediaPlayerId: string;
   mediaFileId: string;
@@ -28,14 +24,10 @@ export const getMediaFileSettings = (): MediaFileSettings => (
   window.meetingClientSettings.public.mediaFile ?? {}
 );
 
-export const isAudioContentType = (contentType: string): boolean => (
-  contentType?.startsWith('audio/') ?? false
-);
-
-// The last segment carries the file extension because the player picks its backend
-// from it, and nginx reads the extension to find the file on disk. The session token
-// authorizes the request: the endpoint runs behind an nginx auth_request, so the file
-// is only readable by a session in this meeting.
+// The last segment carries the file extension because the browser picks its audio
+// decoder from it, and nginx reads the extension to find the file on disk. The session
+// token authorizes the request: the endpoint runs behind an nginx auth_request, so the
+// file is only readable by a session in this meeting.
 export const buildMediaFileUrl = (
   sharingUrl: string,
   meetingId: string,
@@ -47,8 +39,7 @@ export const buildMediaFileUrl = (
 };
 
 // Position the room should be at right now: the stored position while paused, and that
-// position plus the elapsed time times the rate while playing. The external video's
-// calculateCurrentTime skips the rate multiplication, which drifts on anything but 1x.
+// position plus the elapsed time times the rate while playing.
 export const calculateMediaCurrentTime = (
   timeSync: number | undefined,
   mediaPlayer: MediaPlayerRow,
@@ -82,7 +73,6 @@ export const playerStatusFromEvent = (
 
 export default {
   getMediaFileSettings,
-  isAudioContentType,
   buildMediaFileUrl,
   calculateMediaCurrentTime,
   playerStatusFromEvent,

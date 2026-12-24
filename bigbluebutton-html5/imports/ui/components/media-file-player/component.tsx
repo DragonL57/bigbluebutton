@@ -17,21 +17,17 @@ import MoreVertIcon from '@mui/icons-material/MoreVert';
 import BBBMenu from '/imports/ui/components/common/menu/component';
 import {
   layoutDispatch,
-  layoutSelectInput,
   layoutSelectOutput,
 } from '/imports/ui/components/layout/context';
-import { Input, Output } from '/imports/ui/components/layout/layoutTypes';
-import DEFAULT_VALUES from '/imports/ui/components/layout/defaultValues';
-import { ACTIONS, PRESENTATION_AREA } from '/imports/ui/components/layout/enums';
+import { Output } from '/imports/ui/components/layout/layoutTypes';
+import { ACTIONS } from '/imports/ui/components/layout/enums';
 import Styled from './styles';
 import { MEDIA_FILE_UPDATE, MEDIA_FILE_STOP } from './mutations';
 import {
   MediaPlayerRow,
   buildMediaFileUrl,
   calculateMediaCurrentTime,
-  isAudioContentType,
   playerStatusFromEvent,
-  MEDIA_FILE_GENERIC_CONTENT_ID,
 } from './service';
 import {
   PlayerAnchor,
@@ -58,17 +54,13 @@ const PILL_HEIGHT_PX = 44;
 // The compact form hugs its own controls, so this is the widest it may become, not a width.
 const PILL_MAX_WIDTH_PX = 320;
 const MIN_BAND_WIDTH_PX = 160;
-// The gap the layout engine leaves between the content above and the band. It is the same value the
-// media area already uses between its other pieces (DEFAULT_VALUES.camerasMargin): the engine
-// applies it when it reserves the band, and this copy covers the fallback where the engine cannot.
-const BAND_GAP_PX = DEFAULT_VALUES.camerasMargin;
 
 const ANCHORS: PlayerAnchor[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
 
 const intlMessages = defineMessages({
   regionLabel: {
     id: 'app.mediaFile.player.regionLabel',
-    description: 'Accessible name of the media player region',
+    description: 'Accessible name of the audio player region',
   },
   play: {
     id: 'app.mediaFile.player.play',
@@ -127,12 +119,6 @@ const intlMessages = defineMessages({
   errorUnavailable: {
     id: 'app.mediaFile.error.unavailable',
   },
-  audioLabel: {
-    id: 'app.mediaFile.player.audioLabel',
-  },
-  videoLabel: {
-    id: 'app.mediaFile.player.videoLabel',
-  },
 });
 
 interface MenuAction {
@@ -184,11 +170,11 @@ const MediaFilePlayer: React.FC<MediaFilePlayerProps> = ({
   timeSync,
 }) => {
   const intl = useIntl();
-  const mediaRef = useRef<HTMLVideoElement | HTMLAudioElement | null>(null);
+  const mediaRef = useRef<HTMLAudioElement | null>(null);
   // The element is created after the first render, and the effects below have to run once it is
   // there: the state form makes them run again on attach, where the ref alone left them doing
   // nothing and the player frozen for anyone who joined after the file started.
-  const [attachedMedia, setAttachedMedia] = useState<HTMLVideoElement | HTMLAudioElement | null>(null);
+  const [attachedMedia, setAttachedMedia] = useState<HTMLAudioElement | null>(null);
   const lastSeekReportRef = useRef(0);
   // The presenter leads its own element for each file, so the room state that arrives back from
   // akka does not fight the local controls. Keyed on the file: a switch to the next file has to
@@ -222,9 +208,7 @@ const MediaFilePlayer: React.FC<MediaFilePlayerProps> = ({
   const [updateMediaFile] = useMutation(MEDIA_FILE_UPDATE);
   const [stopMediaFile] = useMutation(MEDIA_FILE_STOP);
 
-  const isAudio = isAudioContentType(mediaPlayer.contentType);
-  // A video needs the rectangle for its picture, so only an audio file has a compact form.
-  const pill = density === 'pill' && isAudio;
+  const pill = density === 'pill';
   const bandHeight = pill ? PILL_HEIGHT_PX : BAR_HEIGHT_PX;
   const url = useMemo(
     () => buildMediaFileUrl(sharingUrl, meetingId, mediaPlayer.mediaFileId, mediaPlayer.filename),
@@ -241,7 +225,7 @@ const MediaFilePlayer: React.FC<MediaFilePlayerProps> = ({
 
   // A stable callback ref: a new function per render would make React detach and
   // reattach the element on every render.
-  const setMediaRef = useCallback((element: HTMLVideoElement | HTMLAudioElement | null) => {
+  const setMediaRef = useCallback((element: HTMLAudioElement | null) => {
     mediaRef.current = element;
     setAttachedMedia(element);
   }, []);
@@ -367,53 +351,17 @@ const MediaFilePlayer: React.FC<MediaFilePlayerProps> = ({
   };
 
   const layoutContextDispatch = layoutDispatch();
-  const genericContent = layoutSelectInput((i: Input) => i.genericMainContent);
-  const genericContentArea = layoutSelectOutput((i: Output) => i.genericMainContent);
   const mediaPlayerArea = layoutSelectOutput((i: Output) => i.mediaPlayer);
 
-  // A screenshare, an external video, the pinned notes and a plugin main area item each claim the
-  // media rectangle for themselves, and a room shows one media content at a time. A video claims it
-  // the same way, so the slides yield to it. An audio file is small enough to share the area: it
-  // asks the layout engine for a band instead, and everything else relayouts around that band.
-
-  // The controls sit inside the rectangle the media area gave the player, so they are never drawn
-  // over another content. The row height follows the density, and its edge follows the anchor.
+  // The controls sit inside the band the media area gave the player, so they are never drawn over
+  // another content. The row height follows the density, and its edge follows the anchor.
   const bandPosition: 'top' | 'bottom' = anchor.startsWith('top') ? 'top' : 'bottom';
-  // The pile entry is what opens the media area, exactly as it does for an external video, and what
-  // keeps the cameras in their dock while a video plays. An audio file reserves a band instead and
-  // leaves this alone, so the slides stay on screen next to it.
-  const claimedArea = useRef(false);
-  useEffect(() => {
-    const shouldClaim = !stopped && !isAudio;
-    if (claimedArea.current === shouldClaim) return;
-    layoutContextDispatch({
-      type: ACTIONS.SET_PILE_CONTENT_FOR_PRESENTATION_AREA,
-      value: {
-        content: PRESENTATION_AREA.GENERIC_CONTENT,
-        genericContentId: MEDIA_FILE_GENERIC_CONTENT_ID,
-        open: shouldClaim,
-      },
-    });
-    claimedArea.current = shouldClaim;
-  }, [stopped, isAudio, layoutContextDispatch]);
-  useEffect(() => () => {
-    if (!claimedArea.current) return;
-    layoutContextDispatch({
-      type: ACTIONS.SET_PILE_CONTENT_FOR_PRESENTATION_AREA,
-      value: {
-        content: PRESENTATION_AREA.GENERIC_CONTENT,
-        genericContentId: MEDIA_FILE_GENERIC_CONTENT_ID,
-        open: false,
-      },
-    });
-    claimedArea.current = false;
-  }, [layoutContextDispatch]);
 
   // The band an audio file asks for, and where it sits. The engine takes it out of the media area,
   // so the slides, the camera dock and every other content shrink or move instead of being covered.
   const reportedBand = useRef('');
   useEffect(() => {
-    const hasMediaPlayer = !stopped && isAudio;
+    const hasMediaPlayer = !stopped;
     const signature = `${hasMediaPlayer}:${bandHeight}:${bandPosition}`;
     if (reportedBand.current === signature) return;
     layoutContextDispatch({
@@ -421,7 +369,7 @@ const MediaFilePlayer: React.FC<MediaFilePlayerProps> = ({
       value: { hasMediaPlayer, height: bandHeight, position: bandPosition },
     });
     reportedBand.current = signature;
-  }, [stopped, isAudio, bandHeight, bandPosition, layoutContextDispatch]);
+  }, [stopped, bandHeight, bandPosition, layoutContextDispatch]);
   useEffect(() => () => {
     layoutContextDispatch({
       type: ACTIONS.SET_MEDIA_PLAYER_INPUT,
@@ -429,14 +377,9 @@ const MediaFilePlayer: React.FC<MediaFilePlayerProps> = ({
     });
   }, [layoutContextDispatch]);
 
-  // The rectangle comes from the engine, the same way a screenshare or an external video gets its
-  // own, and the player draws nothing at all while the area belongs to another content.
-  // A video reads the rectangle the generic content slot hands it. An audio file reads the band the
-  // engine reserved for it, and draws nothing when the engine reports no band.
-  const ownsArea = isAudio
-    ? mediaPlayerArea.display === true
-    : genericContent.genericContentId === MEDIA_FILE_GENERIC_CONTENT_ID;
-  const area = isAudio ? mediaPlayerArea : genericContentArea;
+  // The band comes from the engine, and the player draws nothing while the engine reports none.
+  const ownsArea = mediaPlayerArea.display === true;
+  const area = mediaPlayerArea;
   const contentWidth = area.width ?? 0;
   const contentHeight = area.height ?? 0;
   const contentLeft = area.left ?? 0;
@@ -444,20 +387,11 @@ const MediaFilePlayer: React.FC<MediaFilePlayerProps> = ({
   const contentZIndex = area.zIndex ?? 1;
   if (!ownsArea || stopped || !contentWidth || !contentHeight) return null;
 
-  // The row fills the rectangle the media area gave the player: for a video it is the control band
-  // under the picture, and for an audio file it is the whole visual. The picture keeps the gap above
-  // the row, so it is never covered by its own controls.
-  // The reserved band is the row itself, so an audio file fills it. A video owns its rectangle, so
-  // the row is carved out of it and the picture keeps the gap above the row.
-  const rowHeight = isAudio ? contentHeight : Math.min(bandHeight, contentHeight);
-  const bandTop = isAudio || bandPosition === 'top'
-    ? contentTop
-    : contentTop + contentHeight - rowHeight;
+  const rowHeight = contentHeight;
+  const bandTop = contentTop;
   const bandWidth = contentWidth;
   const bandLeft = contentLeft;
   const bandZIndex = contentZIndex + 1;
-  const mediaTop = bandPosition === 'top' ? contentTop + rowHeight + BAND_GAP_PX : contentTop;
-  const mediaHeight = Math.max(0, contentHeight - rowHeight - BAND_GAP_PX);
 
   // The compact form shrinks into one corner of the band and hugs its own controls, which keeps the
   // reserved row but stops the controls from spanning the whole width. It never overlaps anything
@@ -472,7 +406,7 @@ const MediaFilePlayer: React.FC<MediaFilePlayerProps> = ({
   const visibleBandWidth = pill ? bandPillMaxWidth : bandWidth;
   const visibleBandLeft = pillAtEnd ? bandLeft + bandWidth : bandLeft;
 
-  const handleLoadedMetadata = (event: React.SyntheticEvent<HTMLMediaElement>) => {
+  const handleLoadedMetadata = (event: React.SyntheticEvent<HTMLAudioElement>) => {
     setDuration(event.currentTarget.duration);
     const element = mediaRef.current;
     if (!element) return;
@@ -544,11 +478,9 @@ const MediaFilePlayer: React.FC<MediaFilePlayerProps> = ({
 
   const controls = (
     <Styled.Row>
-      {!pill && (
-        <Styled.MediaKind title={mediaPlayer.filename}>
-          {intl.formatMessage(isAudio ? intlMessages.audioLabel : intlMessages.videoLabel)}
-        </Styled.MediaKind>
-      )}
+      <Styled.FileName title={mediaPlayer.filename}>
+        {mediaPlayer.filename}
+      </Styled.FileName>
       <Styled.IconButton
         type="button"
         onClick={handleTogglePlay}
@@ -597,17 +529,15 @@ const MediaFilePlayer: React.FC<MediaFilePlayerProps> = ({
           />
         )}
       </Styled.VolumeControl>
-      {isAudio && (
-        <Styled.IconButton
-          type="button"
-          onClick={handleToggleDensity}
-          disabled={!isPresenter}
-          aria-label={intl.formatMessage(densityToggleLabel)}
-          title={intl.formatMessage(densityToggleLabel)}
-        >
-          {pill ? <OpenInFullIcon /> : <CloseFullscreenIcon />}
-        </Styled.IconButton>
-      )}
+      <Styled.IconButton
+        type="button"
+        onClick={handleToggleDensity}
+        disabled={!isPresenter}
+        aria-label={intl.formatMessage(densityToggleLabel)}
+        title={intl.formatMessage(densityToggleLabel)}
+      >
+        {pill ? <OpenInFullIcon /> : <CloseFullscreenIcon />}
+      </Styled.IconButton>
       <BBBMenu
         trigger={(
           <Styled.MenuTrigger type="button" aria-label={intl.formatMessage(intlMessages.moreOptions)}>
@@ -624,70 +554,38 @@ const MediaFilePlayer: React.FC<MediaFilePlayerProps> = ({
     </Styled.Row>
   );
 
-  const mediaElement = isAudio ? (
-    <Styled.AudioMedia
-      ref={setMediaRef}
-      src={url}
-      onLoadedMetadata={handleLoadedMetadata}
-      onTimeUpdate={handleTimeUpdate}
-      onPlay={handlePlay}
-      onPause={handlePause}
-      onSeeked={handleSeeked}
-      onError={handleError}
-      aria-label={mediaPlayer.filename}
-    />
-  ) : (
-    <Styled.Video
-      ref={setMediaRef}
-      src={url}
-      controls={false}
-      playsInline
-      preload="auto"
-      onLoadedMetadata={handleLoadedMetadata}
-      onTimeUpdate={handleTimeUpdate}
-      onPlay={handlePlay}
-      onPause={handlePause}
-      onSeeked={handleSeeked}
-      onError={handleError}
-      aria-label={mediaPlayer.filename}
-    />
-  );
-
   return (
-    <>
-      {!isAudio && (
-        <Styled.ContentFrame
-          $top={mediaTop}
-          $left={contentLeft}
-          $width={contentWidth}
-          $height={mediaHeight}
-          $zIndex={contentZIndex}
-        >
-          {mediaElement}
-        </Styled.ContentFrame>
+    <Styled.Band
+      $top={bandTop}
+      $left={visibleBandLeft}
+      $width={visibleBandWidth}
+      $height={rowHeight}
+      $zIndex={bandZIndex}
+      $pill={pill}
+      $alignEnd={pillAtEnd}
+      role="region"
+      aria-label={intl.formatMessage(intlMessages.regionLabel)}
+    >
+      <Styled.AudioMedia
+        ref={setMediaRef}
+        src={url}
+        onLoadedMetadata={handleLoadedMetadata}
+        onTimeUpdate={handleTimeUpdate}
+        onPlay={handlePlay}
+        onPause={handlePause}
+        onSeeked={handleSeeked}
+        onError={handleError}
+        aria-label={mediaPlayer.filename}
+      />
+      {failed
+        ? <Styled.Notice>{intl.formatMessage(intlMessages.errorUnavailable)}</Styled.Notice>
+        : controls}
+      {blocked && (
+        <Styled.StartOverlay type="button" onClick={handleTogglePlay}>
+          {intl.formatMessage(intlMessages.play)}
+        </Styled.StartOverlay>
       )}
-      <Styled.Band
-        $top={bandTop}
-        $left={visibleBandLeft}
-        $width={visibleBandWidth}
-        $height={rowHeight}
-        $zIndex={bandZIndex}
-        $pill={pill}
-        $alignEnd={pillAtEnd}
-        role="region"
-        aria-label={intl.formatMessage(intlMessages.regionLabel)}
-      >
-        {isAudio && mediaElement}
-        {failed
-          ? <Styled.Notice>{intl.formatMessage(intlMessages.errorUnavailable)}</Styled.Notice>
-          : controls}
-        {blocked && (
-          <Styled.StartOverlay type="button" onClick={handleTogglePlay}>
-            {intl.formatMessage(intlMessages.play)}
-          </Styled.StartOverlay>
-        )}
-      </Styled.Band>
-    </>
+    </Styled.Band>
   );
 };
 
