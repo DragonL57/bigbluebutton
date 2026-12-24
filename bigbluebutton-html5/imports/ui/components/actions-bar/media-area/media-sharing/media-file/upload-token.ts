@@ -54,7 +54,9 @@ const defaultTimers: UploadTokenTimers = {
   now: () => Date.now(),
 };
 
-export const requestUploadToken = (deps: UploadTokenDeps): Promise<UploadTokenTarget> => new Promise((resolve, reject) => {
+export const requestUploadToken = (
+  deps: UploadTokenDeps,
+): Promise<UploadTokenTarget> => new Promise((resolve, reject) => {
   const timers = deps.timers ?? defaultTimers;
   const { signal } = deps;
 
