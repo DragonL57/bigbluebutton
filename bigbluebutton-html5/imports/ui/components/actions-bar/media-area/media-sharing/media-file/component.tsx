@@ -239,54 +239,58 @@ const MediaFileView: React.FC<MediaFileViewProps> = ({
 
   return (
     <>
-      <Styled.Container>
-        <UploadArea
-          intl={intl}
-          accept={accept}
-          limitsText={limitsText}
-          selectedFile={selectedFile}
-          selectedSize={selectedFile ? getSizeWithUnit(selectedFile.size) : null}
-          dropHintVisible={CAN_DROP_FILES}
-          progress={progress}
-          uploading={uploading}
-          errorMessage={fileError ?? uploadErrorMessage}
-          onFileChosen={chooseFile}
-        />
-        <FileList
-          intl={intl}
-          files={files}
-          loading={loading}
-          listError={Boolean(listError)}
-          isMobile={isMobile}
-          actionError={listActionError}
-          onRetry={() => {
-            setListActionError(null);
-            restartList();
-          }}
-          onPlay={playFile}
-          onRemove={removeFile}
-        />
-      </Styled.Container>
-      <ModalStyled.FooterContainer>
-        {uploading ? (
-          <BBButton
-            dataTest="cancelMediaFileUpload"
-            label={intl.formatMessage(intlMessages.cancel)}
-            variant="primary"
-            onClick={() => abortRef.current?.abort()}
-            fullWidth
-          />
-        ) : (
-          <BBButton
-            dataTest="uploadMediaFile"
-            label={intl.formatMessage(intlMessages.uploadButton)}
-            variant="primary"
-            disabled={!selectedFile || fileError !== null}
-            onClick={handleUploadAndPlay}
-            fullWidth
-          />
-        )}
-      </ModalStyled.FooterContainer>
+      <Styled.UploadModal>
+        <Styled.UploadScrollArea>
+          <Styled.Container>
+            <UploadArea
+              intl={intl}
+              accept={accept}
+              limitsText={limitsText}
+              selectedFile={selectedFile}
+              selectedSize={selectedFile ? getSizeWithUnit(selectedFile.size) : null}
+              dropHintVisible={CAN_DROP_FILES}
+              progress={progress}
+              uploading={uploading}
+              errorMessage={fileError ?? uploadErrorMessage}
+              onFileChosen={chooseFile}
+            />
+            <FileList
+              intl={intl}
+              files={files}
+              loading={loading}
+              listError={Boolean(listError)}
+              isMobile={isMobile}
+              actionError={listActionError}
+              onRetry={() => {
+                setListActionError(null);
+                restartList();
+              }}
+              onPlay={playFile}
+              onRemove={removeFile}
+            />
+          </Styled.Container>
+        </Styled.UploadScrollArea>
+        <ModalStyled.FooterContainer>
+          {uploading ? (
+            <BBButton
+              dataTest="cancelMediaFileUpload"
+              label={intl.formatMessage(intlMessages.cancel)}
+              variant="primary"
+              onClick={() => abortRef.current?.abort()}
+              fullWidth
+            />
+          ) : (
+            <BBButton
+              dataTest="uploadMediaFile"
+              label={intl.formatMessage(intlMessages.uploadButton)}
+              variant="primary"
+              disabled={!selectedFile || fileError !== null}
+              onClick={handleUploadAndPlay}
+              fullWidth
+            />
+          )}
+        </ModalStyled.FooterContainer>
+      </Styled.UploadModal>
     </>
   );
 };

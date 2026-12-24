@@ -48,9 +48,14 @@ with no change.
 The sub-view reuses `Styled.SubViewWrapper` with the back button, title and icon in
 `Styled.SubHeader`, content in `Styled.SubViewContent`, and actions in
 `ModalStyled.FooterContainer`. The title is `app.mediaFile.modal.uploadFile` with the
-`listen-filled` icon. The modal owns the focus round trip: on entry the upload view focuses the
-dropzone/picker, the modal remembers the opener, back returns focus to the `uploadMediaFile`
-grid button, and closing restores the opener.
+`listen-filled` icon. The modal keeps the upstream 4.0.8 dialog contract: `role="dialog"`,
+`aria-labelledby`/`aria-label`, the `bbb-media-sharing`/`__header`/`__content`/`__subview*`
+classes, and the open-guarded Escape listener; the Audio player item and sub-view are the only
+fork additions. Focus has one owner per close path: the media area `handleCloseMenu` owns modal,
+menu, Escape and overlay close and restores `mediaAreaButtonRef`, while the modal's
+`handleBackClick` owns Audio player sub-view Back and restores the `uploadMediaFile` grid button.
+The modal traps Tab and Shift+Tab inside the open dialog, and the upload view focuses its
+dropzone/picker on entry.
 
 ## Upload sub-view
 
@@ -79,8 +84,9 @@ focusable dropzone: `role="button"`, `tabIndex={0}`, an `aria-label` from
 `app.mediaFile.upload.chooseFile`, `multiple={false}`, `accept` from the whitelist, and
 `onKeyDown` handling Enter and Space by calling the Dropzone instance's `open()` method. The
 native input has `tabIndex={-1}`; there are no hand-rolled drag handlers and no hidden-input
-fallback. Focus-in on mount moves focus to the dropzone root; the parent modal owns returning
-focus to the grid trigger. The dropzone shows a `focus-visible` and `focus-within` ring and a
+fallback. Focus-in on mount moves focus to the dropzone root; Back restores the
+`uploadMediaFile` grid trigger through the modal `handleBackClick`, and the media area restores
+`mediaAreaButtonRef` on close. The dropzone shows a `focus-visible` and `focus-within` ring and a
 solid border while dragging.
 
 With no file chosen, the dropzone shows the choose prompt, the drop hint on fine
@@ -95,8 +101,8 @@ The file list (`file-list.tsx`) is the presenter's view of `v_mediaFile` for the
 subscription on the view that exposes a file only after `uploadCompleted` flips true. The list is
 scoped to the meeting, so every presenter sees every file shared in the room. Each row shows the
 `listen-filled` icon, a filename clipped at two lines with ellipsis and `min-width: 0`, the size
-from `getSizeWithUnit`, a `BBButton` Play (`size="sm"`) and an MUI `IconButton` Remove
-(`size="small"`, `Delete` icon). Both buttons carry `aria-label` values that include the
+from `getSizeWithUnit`, a `BBButton` Play (`size="sm"`, `min-height: 44px`) and an MUI
+`IconButton` Remove (`size="small"`, 44px square, `Delete` icon). Both buttons carry `aria-label` values that include the
 filename (`Play <filename>`, `Remove <filename>`). Removing deletes the row and stored file; a
 file that was playing stops for the room. Playing starts a session that reaches the room.
 
@@ -106,12 +112,20 @@ presenter to choose a file, and a subscription error shows `role="alert"` with a
 button wired to `restart`. Play and Remove mutation failures show an alert for the list action
 without disabling the upload form.
 
-The desktop modal is `26.25rem` wide and keeps each row on one line: file info takes the free
-width and actions stay at the end. The media-sharing modal narrows to 70% on `isMobile`; the
-media-file view receives that flag from `media-sharing/component.tsx` and stacks row actions on
-their own line below the file info, so 390px screens and 200% zoom do not overflow or clip. The
-row Play/Remove controls keep the sibling sub-view small sizes (32-40px) as a recorded modal
-exception to the 44px tap-target floor.
+The modal width is `min(26.25rem, 92%)`: 420px at 1440px and 358.8px at 390px, the value the
+4.0.8 media-sharing modal uses on `isMobile`, with 26.25rem on desktop. Desktop keeps each row on
+one line: file info takes the free width and actions stay at the end. The media-file view receives
+the `isMobile` flag from `media-sharing/component.tsx` and stacks row actions on their own line
+below the file info, so 390px screens and 200% zoom do not overflow or clip. Row controls meet the
+44px tap-target floor: Play is at least 44px high and Remove is 44px by 44px with 10px padding,
+8px apart.
+
+The upload view is a flex column (`UploadModal`: `flex: 1 1 auto; min-height: 0`) holding a flex
+scroll region (`UploadScrollArea`: `flex: 1 1 auto; min-height: 0; overflow-y: auto`) and
+`ModalStyled.FooterContainer` outside the scroll, the same structure as the 4.0.8 presentation
+`UploadModal`/`UploadScrollArea`. `SubViewContent` keeps `flex: 1 1 auto; min-height: 0`, so a
+long file list or a short viewport scrolls above the footer and leaves the Upload/Cancel button
+visible.
 
 ### States
 
@@ -120,9 +134,10 @@ exception to the 44px tap-target floor.
 | No file chosen | choose prompt, optional drop hint, limits, list | Upload disabled |
 | File chosen, valid | filename, size, limits, list | Upload and play enabled |
 | File chosen, invalid | filename, size, limits, `role="alert"` reason | Upload disabled |
-| Uploading | progress bar and percentage, single footer Cancel upload | Cancel, back, close and unmount abort the XHR and stop the token poll |
+| Uploading | progress bar and percentage, single footer Cancel upload | Cancel, back, close and unmount abort the XHR and stop the token poll and cleanup timers |
 | Uploaded | selected file clears, session starts, list updates, sub-view closes | |
 | Upload failed | upload-failed or connection-lost alert, chosen file kept | Upload and play enabled for retry |
+| Token timeout | connection-lost alert at 5 seconds, chosen file kept | Upload and play enabled for retry; a late token removes its orphan mediaFile row and never starts an upload |
 | List loading | named loading line | |
 | List empty | empty message naming the next action | Upload form stays usable |
 | List read failed | list alert and Try again | Retry reloads the subscription |
@@ -133,15 +148,24 @@ log. Wrong type, too large (including an HTTP 413 on upload), token refusal, upl
 connection loss map to distinct locale keys. The upload service rejects typed
 `MediaFileUploadError` cause tags (`abort`, `token-timeout`, `token-refused`, `http-status`,
 `network`) so the view never guesses from message text; an `http-status` 413 maps to the
-too-large copy and other non-200 statuses map to upload-failed.
+too-large copy, `token-timeout` maps to connection-lost, and other non-200 statuses map to
+upload-failed.
 
-Upload mechanics come from the presentation uploader: request the token with the
+Upload mechanics follow the 4.0.8 presentation uploader: request the token with the
 `mediaRequestUploadToken` mutation, poll `v_mediaFile_uploadToken` with
 `fetchPolicy: 'network-only'`, then POST the file with `XMLHttpRequest` because `fetch` cannot
-report progress. The upload service accepts an `AbortSignal`: cancel calls `xhr.abort()`, clears
-the token timeout and poll timers, settles once with the abort tag, and stops all cleanup on
-unmount. `service.ts` is the one place for transport and error tagging; `component.tsx`
-orchestrates state and passes props to `upload-area.tsx` and `file-list.tsx`.
+report progress. `upload-token.ts` owns the timeout, late-response and abort states and
+`upload-token.test.mjs` drives them with fake timers: at `TOKEN_TIMEOUT` (5 seconds) the request
+rejects with the typed `token-timeout` error and stops accepting tokens. A late token response
+never resolves the upload or starts the POST; it only removes the orphan mediaFile row/token
+through the `removeFailedUpload`-equivalent `mediaFileRemove` mutation, polling every 5 seconds
+for up to 120 seconds, with transient query errors during that watch keeping it alive. A row
+with no upload token rejects as `token-refused`, a mutation refusal rejects as `token-refused`,
+and a pre-timeout poll error rejects as `network`. The upload service accepts an
+`AbortSignal`: cancel calls `xhr.abort()`, clears the token timeout, poll and late-cleanup timers,
+settles once with the abort tag, and never runs late cleanup after an abort; unmount does the
+same. `service.ts` is the one place for transport and error tagging; `component.tsx` orchestrates
+state and passes props to `upload-area.tsx` and `file-list.tsx`.
 
 ## Playback surface
 
@@ -286,13 +310,17 @@ A failed element shows the unavailable notice and no retry control; retry is def
   the sliders and the start overlay.
 - The dropzone root is focusable with `role="button"`, `tabIndex={0}`, an accessible name and
   Enter/Space activation opening the native picker; it has `focus-within` and `focus-visible`
-  rings. Focus enters the picker when the sub-view opens, returns to the upload grid button on
-  back, and the modal restores the opener on close.
+  rings. Focus enters the picker when the sub-view opens, modal `handleBackClick` restores the
+  `uploadMediaFile` grid button on Back, and media-area `handleCloseMenu` restores
+  `mediaAreaButtonRef` on modal, menu, Escape or overlay close.
+- Tab and Shift+Tab cycle inside the open dialog through the modal focus trap; the open-guarded
+  Escape listener closes the dialog only while it is open.
 - Focus order runs through the upload view top to bottom, and the player controls left to right.
 - State changes are announced through `role="status"` loading and `role="alert"` errors; colour is
   never the only signal.
-- Player controls use the 32px target sizes already in the client; upload rows use the sibling
-  sub-view small sizes (32-40px) as the recorded modal exception, with 8-12px separation.
+- Player controls use the 32px target sizes already in the client; upload row controls meet the
+  44px floor (a 44px-high Play button, a 44px square Remove button, 8px apart), measured at 390px
+  and 1440px.
 
 ## i18n keys
 
@@ -361,8 +389,22 @@ edge case in this surface.
 - Density follows the presenter and the anchor follows the viewer: the room watches one
   arrangement, while each participant keeps their own corner and volume. Every uploaded file is
   audio, so the compact form applies to all files.
-- Cancel during upload aborts the request and token poll, keeps the chosen file, and clears the
-  progress state without an error alert. Closing the modal or unmounting does the same silently.
+- Empty and error lists: zero files shows the empty message naming the next action; a failed
+  list read shows `role="alert"` with Try again; a failed Play/Remove shows a scoped alert and
+  leaves the upload form usable.
+- Long list or short viewport: the file list scrolls inside `UploadScrollArea` and keeps the
+  footer Upload/Cancel button visible; long filenames wrap to two lines in list rows and truncate
+  with a tooltip in the player band.
+- Narrow and desktop: at 390px the `isMobile` modal is `min(26.25rem, 92%)` = 358.8px and row
+  actions stack below the file info; at 1440px it is 26.25rem = 420px and rows stay single line.
+  Both widths hold at 200% zoom without horizontal scroll and keep 44px row controls in light and
+  dark appearance.
+- Cancel during upload aborts the request and token poll, clears the token timeout and late
+  cleanup timers, keeps the chosen file, and clears the progress state without an error alert.
+  Closing the modal or unmounting does the same silently.
+- Token timeout: at 5 seconds the upload rejects as `token-timeout` and never accepts a late
+  token; if that late token row arrives, it removes the orphan `mediaFile` row/token instead of
+  starting an upload. Aborting during the late watch stops the cleanup poll.
 
 ## Acceptance checks
 
@@ -372,14 +414,17 @@ edge case in this surface.
 | Pause, seek and stop work for the presenter and follow on participants | seek checks the `Range` path, see the API document |
 | Slides stay interactive during audio playback | compact mode, change slide and draw while audio plays |
 | Participant has no upload entry | join as viewer and open the media area |
-| Picker is keyboard reachable | Tab to the dropzone, press Enter and Space, choose an audio file; focus enters on sub-view open and returns to the grid trigger on back/close |
+| Picker is keyboard reachable | Tab to the dropzone, press Enter and Space, choose an audio file; focus enters on sub-view open, Back restores the `uploadMediaFile` grid button, Escape/close restores `mediaAreaButton` |
+| Dialog focus trap and Escape | Tab and Shift+Tab stay inside the open dialog; Escape closes only while open and restores the media area button |
 | Wrong type and oversize are refused before the body is read | upload a `.txt` and a file over the cap; filename stays, alert names the cause, Upload disabled |
-| Upload is cancellable | start a large upload, press Cancel upload: request and token poll stop, no alert, chosen file stays, Upload is available again |
+| Upload is cancellable | start a large upload, press Cancel upload: XHR, token poll and late-cleanup timers stop, no alert, chosen file stays, Upload is available again |
+| Token timeout removes the orphan | hold the token past 5 seconds: upload alerts connection-lost; a late token row removes the orphan `mediaFile` row and no upload POST starts |
 | List states are explicit | observe loading line, empty message, a failed list with Try again, and a failed Play/Remove alert without disabling Upload |
 | Pill survives a narrow media area | shrink the window until the rectangle is under 380px wide and confirm the pill stays inside it and takes the width of its controls instead of a fixed 320px |
 | Pill has no empty tail | collapse to the pill and confirm the surface ends with the menu button, with no blank space at either end |
 | Nothing blocks the presentation toolbar or action bar | visual check at 1024x768, 1440x900, 390x844, with slides shared and with none |
-| 390px modal rows do not overflow | on `isMobile`/70% modal width, row actions stack below name and size; desktop 26.25rem stays single line |
+| 390px and 1440px modal geometry | at 390px the `isMobile` modal is `min(26.25rem, 92%)` = 358.8px and row actions stack below name and size; at 1440px it is 26.25rem = 420px and stays single line; row controls measure 44px and no horizontal scroll appears at 200% zoom |
+| Long list keeps footer visible | fill the file list in a short viewport: list scrolls inside `UploadScrollArea`, footer Upload/Cancel stays pinned and reachable |
 | Long filename wraps twice in list and truncates in band | upload a long name: row shows two lines and ellipsis with actions in place; band truncates with tooltip, not hidden |
 | Volume and mute are per person | set a different level in each client, reload, and confirm the level persists |
 | Compact player and anchor work | collapse to the pill, move it to each corner, move a bar to the top edge, confirm no overlap |

@@ -35,6 +35,25 @@ const Container = styled.div`
   text-align: left;
 `;
 
+// The upload view is a column that fits the media sharing modal: the footer button keeps its
+// height and everything above it scrolls. Mirrors the 4.0.8 presentation UploadModal.
+const UploadModal = styled.div`
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+`;
+
+// Everything between the sub-header and the footer scrolls as one area, so a long list keeps
+// the footer button in view on a short viewport.
+const UploadScrollArea = styled.div`
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+`;
+
 // The picker is react-dropzone's own root, so drag and drop stay the library's gesture and
 // the same root takes focus, Enter and Space before opening the native picker.
 const DropzoneRoot = styled(Dropzone)<{ $hasError?: boolean }>`
@@ -252,14 +271,20 @@ const FileRowMeta = styled.span`
 const FileRowActions = styled.div`
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: ${spacingSmall};
   flex: 0 0 auto;
 `;
 
+const PlayButton = styled(BBButton)`
+  min-height: 44px;
+`;
+
 const RemoveButton = styled(IconButton)`
-  width: 32px;
-  height: 32px;
-  padding: 6px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  padding: 10px;
+  box-sizing: border-box;
   color: ${appsPanelTextColor};
 
   &:hover {
@@ -274,7 +299,7 @@ const RemoveButton = styled(IconButton)`
 `;
 
 // The row keeps the desktop single line: info takes the free width and the actions stay at
-// the end. On the mobile modal the media-sharing modal narrows to 70%, so the actions move
+// the end. On the mobile modal the media-sharing modal narrows to min(26.25rem, 92%), so the actions move
 // to their own row below the info.
 const FileRow = styled.li<{ $stacked?: boolean }>`
   display: flex;
@@ -299,6 +324,8 @@ const FileRow = styled.li<{ $stacked?: boolean }>`
 
 export default {
   Container,
+  UploadModal,
+  UploadScrollArea,
   DropzoneRoot,
   DropPrompt,
   ChooseFile,
@@ -322,6 +349,7 @@ export default {
   FileText,
   FileRowName,
   FileRowMeta,
+  PlayButton,
   FileRowActions,
   RemoveButton,
   FileRow,

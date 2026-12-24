@@ -1,12 +1,15 @@
 import { v4 as uuid } from 'uuid';
+import logger from '/imports/startup/client/logger';
 import apolloContextHolder from '/imports/ui/core/graphql/apolloContextHolder/apolloContextHolder';
 import Auth from '/imports/ui/services/auth';
 import { getMediaFileUploadToken } from './queries';
-import { requestMediaFileUploadTokenMutation } from './mutation';
-
-const TOKEN_TIMEOUT = 5000;
-const TOKEN_POLL_INTERVAL = 1000;
-const TOKEN_POLL_ATTEMPTS = 10;
+import { requestMediaFileUploadTokenMutation, removeMediaFileMutation } from './mutation';
+import {
+  requestUploadToken,
+  UploadTokenError,
+  UploadTokenRow,
+  UploadTokenTarget,
+} from './upload-token';
 
 export interface MediaFileUploadTarget {
   mediaFileId: string;
@@ -97,84 +100,58 @@ const futch = (
   xhr.send(opts.body);
 });
 
+// The server creates the mediaFile row when it issues the upload token. When a token
+// arrives after this client already rejected the upload, that row can never be
+// completed, so remove it instead of accepting the token. This is the mediaFile sibling
+// of the presentation uploader's removeFailedUpload.
+export const removeFailedUpload = (mediaFileId: string): void => {
+  if (!mediaFileId) return;
+  apolloContextHolder.getClient().mutate({
+    mutation: removeMediaFileMutation,
+    variables: { mediaFileId },
+  }).catch((error) => {
+    logger.warn({
+      logCode: 'media_file_uploader_remove_failed_upload_error',
+      extraInfo: { mediaFileId, errorMessage: error?.message },
+    }, 'Could not remove the audio file of a failed upload');
+  });
+};
+
 // Asks akka-apps for a single use upload token and waits for the row to show up in
-// v_mediaFile_uploadToken, the same two step flow the presentation uploader uses. The
-// timeout, the poll and the abort signal settle it once and stop each other, so no timer
-// outlives it and a deliberate cancel rejects with the abort tag.
+// v_mediaFile_uploadToken, the same two step flow the presentation uploader uses.
+// upload-token.ts owns the timeout, late-response and abort states: a token that
+// arrives after TOKEN_TIMEOUT is rejected and only its orphan row is removed.
 export const requestMediaFileUploadToken = (
   uploadTemporaryId: string,
   filename: string,
   signal?: AbortSignal,
-): Promise<MediaFileUploadTarget> => new Promise((resolve, reject) => {
+): Promise<MediaFileUploadTarget> => {
   const client = apolloContextHolder.getClient();
-  let settled = false;
-  let timeout: ReturnType<typeof setTimeout> | null = null;
-  let pollTimeout: ReturnType<typeof setTimeout> | null = null;
-  let onAbort: (() => void) | null = null;
-  const cleanup = () => {
-    if (timeout) clearTimeout(timeout);
-    if (pollTimeout) clearTimeout(pollTimeout);
-    if (signal && onAbort) signal.removeEventListener('abort', onAbort);
-  };
-  const finish = (error?: MediaFileUploadError, target?: MediaFileUploadTarget) => {
-    if (settled) return;
-    settled = true;
-    cleanup();
-    if (target) resolve(target);
-    else reject(error ?? new MediaFileUploadError('network', 'Upload token request failed'));
-  };
-
-  onAbort = () => finish(abortError());
-  if (signal?.aborted) {
-    finish(abortError());
-    return;
-  }
-  signal?.addEventListener('abort', onAbort, { once: true });
-
-  client.mutate({
-    mutation: requestMediaFileUploadTokenMutation,
-    variables: { filename, uploadTemporaryId },
-  }).catch(() => {
-    if (signal?.aborted) return;
-    finish(new MediaFileUploadError('token-refused', 'Media file upload token request was refused'));
-  });
-
-  timeout = setTimeout(() => {
-    finish(new MediaFileUploadError('token-timeout', 'Media file upload token request timed out'));
-  }, TOKEN_TIMEOUT);
-
-  const poll = (attempt = 0) => {
-    if (settled) return;
-    if (attempt > TOKEN_POLL_ATTEMPTS) {
-      finish(new MediaFileUploadError('token-timeout', 'Media file upload token request gave up'));
-      return;
-    }
-
-    client.query({
+  return requestUploadToken({
+    signal,
+    requestToken: () => client.mutate({
+      mutation: requestMediaFileUploadTokenMutation,
+      variables: { filename, uploadTemporaryId },
+    }).then(() => undefined),
+    pollToken: () => client.query({
       query: getMediaFileUploadToken,
       variables: { uploadTemporaryId },
       fetchPolicy: 'network-only',
-    }).then((result) => {
-      if (settled) return;
-      const rows = result.data?.mediaFile_uploadToken ?? [];
-      if (rows.length > 0) {
-        const row = rows[0];
-        if (!row.uploadToken) {
-          finish(new MediaFileUploadError('token-refused', 'Media file upload token was not issued'));
-          return;
-        }
-        finish(undefined, { mediaFileId: row.mediaFileId, uploadToken: row.uploadToken });
-        return;
+    }).then((result) => (result.data?.mediaFile_uploadToken ?? []) as UploadTokenRow[]),
+    removeOrphan: removeFailedUpload,
+  }).then(
+    ({ mediaFileId, uploadToken }: UploadTokenTarget): MediaFileUploadTarget => ({
+      mediaFileId,
+      uploadToken,
+    }),
+    (error: unknown): never => {
+      if (error instanceof UploadTokenError) {
+        throw new MediaFileUploadError(error.tag, error.message);
       }
-      pollTimeout = setTimeout(() => poll(attempt + 1), TOKEN_POLL_INTERVAL);
-    }).catch(() => {
-      if (signal?.aborted) return;
-      finish(new MediaFileUploadError('network', 'Could not read the media file upload token'));
-    });
-  };
-
-  pollTimeout = setTimeout(poll, 100);
-});
+      throw new MediaFileUploadError('network', 'Upload token request failed');
+    },
+  );
+};
 
 export const uploadMediaFile = (
   file: File,
@@ -203,4 +180,9 @@ export const uploadMediaFile = (
     ).then(() => ({ mediaFileId, uploadToken })));
 };
 
-export default { uploadMediaFile, requestMediaFileUploadToken, MediaFileUploadError };
+export default {
+  uploadMediaFile,
+  requestMediaFileUploadToken,
+  removeFailedUpload,
+  MediaFileUploadError,
+};

@@ -1,6 +1,6 @@
 import React from 'react';
 import { IntlShape, defineMessages } from 'react-intl';
-import { BBButton } from '@bigbluebutton/bbb-ui-components-react';
+
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import DeleteIcon from '@mui/icons-material/Delete';
 import getSizeWithUnit from '/imports/utils/getSizeWithUnit';
@@ -110,7 +110,7 @@ const FileList: React.FC<FileListProps> = ({
               </Styled.FileText>
             </Styled.FileInfo>
             <Styled.FileRowActions>
-              <BBButton
+              <Styled.PlayButton
                 dataTest={`playMediaFile-${file.mediaFileId}`}
                 label={intl.formatMessage(intlMessages.listPlay)}
                 ariaLabel={`${intl.formatMessage(intlMessages.listPlay)} ${file.filename}`}
