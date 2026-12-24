@@ -15,6 +15,14 @@ plain file, not a conffile (`dpkg-query -W -f='${Conffiles}' bbb-record-core` li
 Upgrading `bbb-record-core` therefore writes the stock `playback_host: bigbluebutton.example.com`
 back, and recordings published before anyone notices bake that host into their `metadata.xml`.
 
+**4.0.8 (2026-12-24):** the `bbb-record-core` postinst now derives `playback_host` from
+`bigbluebutton.web.serverURL` in `/etc/bigbluebutton/bbb-web.properties` (falling back to the packaged
+properties, then `$IP`) and strips quotes, trailing slash and carriage return, so an upgrade no longer
+resets it to the placeholder. Keep the post-install `grep ^playback_host
+/usr/local/bigbluebutton/core/scripts/bigbluebutton.yml` check. The manual `sed` repair below is
+obsolete on 4.0.8 and later and stays as the historical fix for older installs; on 4.0.8 restart both
+recording workers (`bbb-rap-resque-worker bbb-rap-archive-worker`) when a restart is needed.
+
 Moodle does not store the URL: `m_bigbluebuttonbn_recordings` keeps only the recording id and asks
 `getRecordings` each time. Its cache holds the stale answer, so correcting the server config alone
 does not move an already published recording.
@@ -44,7 +52,10 @@ cheaper repair. State after the fix on 2026-11-03: `playback_host: bbb.uplearn.v
 `getRecordings` returning 52 playback URLs all on `https://bbb.uplearn.vn`, and the Moodle cache
 directory rebuilt after the purge.
 
-Check it after every upgrade, not only when someone reports a broken recording.
+Check it after every upgrade, not only when someone reports a broken recording. On 4.0.8 the postinst
+should have preserved it from `/etc/bigbluebutton/bbb-web.properties`; a placeholder here means the
+postinst could not read a host and fell back to the packaged default or `$IP`, so fix the `/etc`
+`bigbluebutton.web.serverURL` value first.
 
 ## The client is served without Cache-Control
 

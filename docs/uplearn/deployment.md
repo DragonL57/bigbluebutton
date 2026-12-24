@@ -15,6 +15,11 @@ needed before the fork's debs arrive.
 (`bbb-playback.placeholder.sh`), and the resulting deb carries the built app. On the server that
 package is just files.
 
+Local 4.0.8 work stages a temporary checkout of `/home/thelong/coding/bbb-playback` at the rebased
+head (`f3d7e725b62f`) into the build workspace because the fork branch is not pushed to the remote;
+the built `bbb-playback` deb is asserted to contain that head before install and the staged checkout
+is removed after the build.
+
 ## The bundle
 
 Build every package at one commit, using the names in `build/package-names.inc.sh` (31 of them,
@@ -30,9 +35,18 @@ only the changed packages were built, as on the test container, the unpinned pac
 the global version and apt then wants debs that do not exist. In that case install the changed debs
 by hand and hold them.
 
+For the local `bbb40` 4.0.8 verification, build the 10-package set that carries the fork changes
+(`bbb-apps-akka`, `bbb-web`, `bbb-html5`, `bbb-graphql-server`, `bbb-graphql-actions`,
+`bbb-graphql-middleware`, `bbb-record-core`, `bbb-playback-presentation`, `bbb-playback`,
+`bbb-playback-video`) from the clean integrated `local-dev-40` commit with stamp
+`local-build-upl2524-408`. A production rollout uses the full version-line bundle once the owner
+approves it.
+
 ## Packages that carry the fork
 
-Eight of the 31 differ from upstream at `local-dev`:
+Nine of the 31 differ from upstream at `local-dev-40` (eight pre-existing plus the recording video
+package for the audio mix); the local 4.0.8 test set adds `bbb-graphql-middleware` as its tenth
+package:
 
 | Package | Source directories |
 |---|---|
@@ -44,16 +58,19 @@ Eight of the 31 differ from upstream at `local-dev`:
 | `bbb-record-core` | `record-and-playback/core` |
 | `bbb-playback-presentation` | `record-and-playback/presentation` |
 | `bbb-playback` | the fork branch `uplearn-media-file` |
+| `bbb-playback-video` | `record-and-playback/video` (audio mix in `process/video.rb`) |
 
-Everything else is upstream at the base commit. A server that installs only these eight over an
-upstream install of the same line reproduces the test container `bbb41`.
+Everything else is upstream at the base commit, apart from `bbb-graphql-middleware` rebuilt in the
+local test set so the Hasura metrics/websocket configuration matches 4.0.8. A server that installs only
+the fork-carrying packages over an upstream 4.0.8 install reproduces the fork feature set; the earlier
+`bbb41` container recorded the eight-package 4.0.4 set.
 
 ## Build on the workstation
 
 ```bash
 cd /home/thelong/coding/bigbluebutton
-git switch local-dev
-git pull --ff-only
+git switch local-dev-40
+# fetch/pull only when the owner has approved remote access for the task
 git rev-parse HEAD            # the sha every deb must carry
 ```
 
@@ -64,6 +81,11 @@ and `bbb-playback`. Fetch them first, or those builds fail in seconds with an em
 ```bash
 build/get_external_dependencies.sh
 ```
+
+For a 4.0.8 local build, `bbb-playback.placeholder.sh` still names the fork remote branch, which is
+not pushed; stage the local `/home/thelong/coding/bbb-playback` checkout at `f3d7e725b62f` before
+package setup (or point a temporary placeholder at it), assert the built deb carries that code, and
+remove the staged checkout after the build.
 
 Each build needs the docker daemon, which asks for `pkexec` approval here:
 
@@ -129,7 +151,9 @@ Four things sit outside the deb postinst and were needed on both moves between t
     "select s->>'name', jsonb_array_length(s->'tables') from hdb_catalog.hdb_metadata, jsonb_array_elements(metadata::jsonb->'sources') s;"
   ```
 
-  The `BigBlueButton` source should track the media views (85 tables on 4.0.2). If it does not, from
+  The `BigBlueButton` source should track 88 relations on this fork's 4.0.8 schema (85 upstream 4.0.8
+  plus the three media views; 55 tables and 90 views, against upstream 53/87; the 4.0.2 measurement was
+  85). If it does not, from
   `/usr/share/bbb-graphql-server` run
   `sudo -u bigbluebutton env HOME=/tmp /usr/bin/hasura metadata apply --skip-update-check`. The admin
   secret the CLI needs is in that directory's `config.yaml`.
@@ -147,6 +171,11 @@ dpkg -l | awk '/^ii  bbb-/ {print $2, $3}'     # every changed package on the bu
 Then a real meeting: create a room with recording on, upload a media file, play it, pause it, end the
 meeting. The recording has to archive the file, publish `media_files.json`, and play it back at the
 position the file was paused. That is the same sequence used on `bbb41`.
+
+On 4.0.8 the same pass also checks that the uploaded audio is mixed into the video MP4 audio track
+(`video-0.m4v`), with silence outside the play window and unchanged visual frames: the mix is sound
+only and draws no band, icon or indicator into the recording.
+
 ## Replacing one package between releases
 
 The full bundle is for a planned upgrade. A single package can be rebuilt and swapped without
@@ -218,12 +247,18 @@ keeps the 4.1 akka conffile as `application.conf.kept-4.1`.
 Upstream supports moving forward inside one line by re-running the install script for that line, and
 does not support an in-place jump between lines: the documented route is a clean server plus a
 migration of the recordings (`docs.bigbluebutton.org/4.1/administration/install/`). Installing the
-fork's debs onto the 4.0 machine is therefore not a supported upgrade, and the eight packages cannot
+fork's debs onto the 4.0 machine is therefore not a supported upgrade, and the fork's packages cannot
 be dropped onto it one at a time.
 
 Production took that route anyway, in both directions, as a whole set rather than in pieces:
 `in-place-upgrade.md` records what a revert kit has to hold, the four failures that stop the
 configure step, and the state the server ended in.
+
+On 2026-12-24 `local-dev-40` was rebased from `0680f1a4de2` onto tag `v4.0.8` (`90c39fdf3be`,
+2026-12-14), 887 upstream commits, with the 4.0.8 patch inventory (50 rows) and the TASK-24/TASK-25
+audio commits; `bbb-playback` `uplearn-media-file` was rebased onto `v5.5.0` (`f3d7e725b62f`). The
+local `bbb40` bundle is stamped `local-build-upl2524-408`. Production stays on 4.0.4 until the owner
+approves the 4.0.8 install (`upgrade-4.0.8.md`); no remote push was made for TASK-23.
 
 ## What the target needs to provide
 

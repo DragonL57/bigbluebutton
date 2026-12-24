@@ -1,4 +1,4 @@
-# Moving to 4.0.4, with what production is today
+# Moving to 4.0.4, with what production was on 2026-11-25 (historical)
 
 Production moved from the fork's 4.0.2 to 4.0.4 on 2026-11-25; §1 keeps the pre-move state as read
 on 2026-11-20. Upstream tagged `v4.0.4` on 2026-11-24, one release after `v4.0.3` (2026-11-19); 4.0.4
@@ -7,6 +7,12 @@ carries every 4.0.3 change and adds a hardening pass on the GraphQL middleware, 
 4.0.3 and 4.0.4 change that touches this server, the media behaviour and the one open defect, the
 PDF-and-image upload restriction reviewed, and the check that ends the work. The contract is `backlog/docs/specs/doc-2 - BBB 4.0.4 delivery.md` in the
 home repo; where this page disagrees, the contract wins.
+
+> **Historical.** This page records the 4.0.2-to-4.0.4 procedure applied on 2026-11-25. Current work
+> is the 4.0.8 move and the audio-only player/recording mix in `upgrade-4.0.8.md` (contract
+> `doc-9`). Values and checks below describe 4.0.4, not the current
+> 4.0.8 tree or a future production install; in particular `pageTokenSecret` was retired in 4.0.6,
+> Hasura counts grew, and the audio player is audio-only.
 
 ## (1) The state this starts from
 
@@ -211,7 +217,7 @@ the durable one is the client override, which no package owns.
 | Client, static copy | the same five types in the file nginx serves | `/usr/share/bigbluebutton/html5-client/private/config/settings.yml`, lines 1246-1256 |
 | Client, originals kept | two identical 57,300 B copies of the 2026-11-07 04:03 file, the full office list | `settings.yml.pre-pdfonly-20261118-091255` and `-091258`, and `/etc/bigbluebutton/bbb-html5.yml.pre-pdfonly-20261118-092246` |
 | Client, static gz | **the full office list**: `.gz` is the 2026-11-07 file (18,834 B, 57,138 B decoded), so `curl --compressed` against the static path gets no restriction (checked 2026-11-25) | `settings.yml.gz` |
-| Client, media area | audio and video list unchanged at lines 401-415: mp3, m4a, aac, ogg, wav, webm, mp4 | same file |
+| Client, media area | 4.0.4 measurement at lines 401-415: mp3, m4a, aac, ogg, wav, webm, mp4; TASK-25 narrows this to audio only (mp3, m4a, aac, ogg, wav) | same file |
 | Server, create path | `MimeTypeUtils.getValidMimeTypes` accepts office, PDF and images; the client list never reaches it | `bbb-common-web/.../MimeTypeUtils.java:77` |
 | Server, in-room upload | `SupportedFileTypes.isPresentationMimeTypeValid` via `PresentationController.groovy:380` | same class, line 100 |
 
@@ -230,13 +236,18 @@ the durable one is the client override, which no package owns.
    `public.kurento.wsUrl` and `public.app.bbbServerVersion` and leaves the `.gz` stock, so the two
    files cannot match; expect those two keys to differ and do not chase byte equality. Let the
    override carry the rule.
-3. **The fork's container edit is not the media list.** The 12 fork lines in
-   `bigbluebutton-html5/imports/ui/components/actions-bar/media-area/media-sharing/presentation/container.jsx`
-   are stop/generic-content wiring (UPL-126). The media picker reads
-   `public.mediaFile.uploadValidMimeTypes` from `window.meetingClientSettings.public.mediaFile`
-   (`media-file/component.tsx:35,99`), so it is not exposed to the presentation list. A rebase that
-   moves the presentation list into the media picker would block audio and video; check the media
-   picker's `accept` after every rebase.
+3. **The audio picker reads its own whitelist, independent of the presentation list.** The 2026-11-25
+   measurement found 12 fork lines in
+   `bigbluebutton-html5/imports/ui/components/actions-bar/media-area/media-sharing/presentation/container.jsx`,
+   stop/generic-content wiring (UPL-126), separate from the media whitelist. The upload view now reads
+   `public.mediaFile.uploadValidMimeTypes` from `window.meetingClientSettings.public.mediaFile`; the
+   4.0.4 measurement cited `media-file/component.tsx:35,99`, before TASK-25 split the view into
+   `upload-area.tsx` and `file-list.tsx`. TASK-25 deletes the `presentation/container.jsx` and
+   `presentation/component.jsx` patches, removes `app/container.tsx` video suppression, and narrows the
+   whitelist to audio, so the picker stays independent. Check `accept` after every rebase.
+
+Repo state after TASK-25 (2026-12-24): the fork is audio-only; production still runs the measured
+4.0.4 bundle until the owner approves the 4.0.8 install (`upgrade-4.0.8.md`).
 4. **No script and no record.** `/root/force_light_client.sh`, `rebuild_gz_client.sh` and
    `revert_force_light.sh` do not touch the list, and `/root/pdfonly-20261118.sh` does not exist
    (checked 2026-11-25). The three `.pre-pdfonly-20261118-*` copies are the only record. Fix: add the
@@ -294,6 +305,6 @@ the gate; the Media lines stay open until M2.
 | Dashboard | archive a recorded meeting with a dashboard | the dashboard is produced; no missing-dashboard error in the archive log |
 | Upload types, client | open the presentation upload picker | `.pdf`, `.jpg`, `.jpeg`, `.png`, `.webp` offered |
 | Upload types, live | `/etc/bigbluebutton/bbb-html5.yml` still holds the five types, and a room's picker offers no office type | the override survived the install; this is the path the client reads |
-| Upload types, media | open the media picker | audio and video still offered (its own `public.mediaFile` key) |
+| Upload types, audio | open the Audio player upload picker | audio offered (mp3, m4a, aac, ogg, wav); no video type (its own `public.mediaFile` key, TASK-25) |
 | Holds | `apt-mark showhold \| grep '^bbb-'` | every `bbb-*` held; `bbb-presentation-video` unchanged |
 | Rollback | the `bbb40` proof record | install 4.0.4, run the Move checks, restore the kit, then the API and a media play pass |
