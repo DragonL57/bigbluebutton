@@ -10,7 +10,7 @@ home repo; where this page disagrees, the contract wins.
 
 > **Historical.** This page records the 4.0.2-to-4.0.4 procedure applied on 2026-11-25. Current work
 > is the 4.0.8 move and the audio-only player/recording mix in `upgrade-4.0.8.md` (contract
-> `doc-9`). Values and checks below describe 4.0.4, not the current
+> `doc-10`). Values and checks below describe 4.0.4, not the current
 > 4.0.8 tree or a future production install; in particular `pageTokenSecret` was retired in 4.0.6,
 > Hasura counts grew, and the audio player is audio-only.
 
@@ -246,8 +246,8 @@ the durable one is the client override, which no package owns.
    `presentation/component.jsx` patches, removes `app/container.tsx` video suppression, and narrows the
    whitelist to audio, so the picker stays independent. Check `accept` after every rebase.
 
-Repo state after TASK-25 (2026-12-24): the fork is audio-only; production still runs the measured
-4.0.4 bundle until the owner approves the 4.0.8 install (`upgrade-4.0.8.md`).
+Repo state after TASK-25 (2026-12-24): the fork is audio-only, and production moved to the 4.0.8 bundle
+on 2026-12-24 (`upgrade-4.0.8.md`, `doc-10`); this page keeps the 4.0.4 measurements as historical.
 4. **No script and no record.** `/root/force_light_client.sh`, `rebuild_gz_client.sh` and
    `revert_force_light.sh` do not touch the list, and `/root/pdfonly-20261118.sh` does not exist
    (checked 2026-11-25). The three `.pre-pdfonly-20261118-*` copies are the only record. Fix: add the

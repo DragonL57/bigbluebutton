@@ -1,11 +1,10 @@
 # Moving to 4.0.8, with the audio player and recording mix
 
-Production still runs the fork's 4.0.4 bundle until the owner approves a 4.0.8 install. This page is
-the procedure for moving from `v4.0.4` to `v4.0.8` and for carrying TASK-25 (audio-only player) and
-TASK-24 (uploaded audio in the video recording) on that base. Local verification happens in the
-`bbb40` container; production is read-only here. The contract is the home repo's
-`backlog/docs/specs/doc-9 - BBB-4.0.8-delivery.md`; where this page disagrees, the contract wins.
-
+Production moved from the fork's 4.0.4 bundle to 4.0.8 on 2026-12-24. This page records the applied
+procedure for moving from `v4.0.4` to `v4.0.8` and for carrying TASK-25 (audio-only player) and
+TASK-24 (uploaded audio in the video recording) on that base. Local verification runs in the `bbb40`
+container and the production rollout record is section (4). The contract is the home repo's
+`backlog/docs/specs/doc-10 - BBB-4.0.8-delivery.md`; where this page disagrees, the contract wins.
 ## (1) Base facts
 
 | Item | Value |
@@ -15,9 +14,9 @@ TASK-24 (uploaded audio in the video recording) on that base. Local verification
 | Upstream commits | 887 from `v4.0.4` to `v4.0.8`; releases `v4.0.5` (`8db93df9771`, 2026-11-30), `v4.0.6` (`14e70f215a6`, 2026-12-07), `v4.0.7` (`02b49c74c00`, 2026-12-10), `v4.0.8` (`90c39fdf3be`, 2026-12-14) |
 | Fork integration branch | `local-dev-40`, tracks `upstream/v4.0.x-release`; rebased 2026-12-24 from `0680f1a4de2` onto `90c39fdf3be`; TASK-10 gate commit kept, audio commits replayed linearly on top |
 | Recording mix | `bbb-playback` `uplearn-media-file` rebased onto upstream `v5.5.0` (`1b62fdb068a7`, peeled `a55b2d2`), head `f3d7e725b62f`; full Jest suite 10 suites / 52 tests passing |
-| Patch inventory | 50 rows = 49 upstream-existing modified paths + the fork-added `build/packages-template/bigbluebutton/LICENSE`; asserted by `/home/thelong/coding/bbb40/verify-patch-inventory.py` |
+| Patch inventory | 51 rows = 50 upstream-existing modified paths + the fork-added `build/packages-template/bigbluebutton/LICENSE`; asserted by `/home/thelong/coding/bbb40/verify-patch-inventory.py` |
 | Local test host | `bbb40` systemd container (`bbb40.test`, image `bbb40-systemd:24.04`, network `uplearn-local_default`), 4.0.8 apt packages plus `bbb-presentation-video 5.1.0~rc5`; local Moodle stack `uplearn-local-app-1` |
-| Production | untouched at 4.0.4 until the owner's explicit go-ahead; local test only |
+| Production | moved to 4.0.8 on 2026-12-24 at `2ccade2e19e` with stamp `2:4.0.8+20261224T154759-git.local-build-upl2524-408`; 32 debs installed, 31 `bbb-*` held; see section (4) |
 
 The old fork video-only patches (`app/container.tsx`, `presentation/component.jsx`,
 `presentation/container.jsx`) are removed by TASK-25 and match `v4.0.8`. TASK-24 adds `audio.rb` and
@@ -168,25 +167,41 @@ The local procedure:
 Local test scope is deliberately a 10-package subset that carries the fork changes; production
 rollout uses the full release bundle once the owner approves it.
 
-## (4) Production-deferred checklist
+## (4) Production rollout (applied 2026-12-24)
 
-Production (`uplearn-prod`, `bbb.uplearn.vn`) stays 4.0.4. Before any production install, the owner
-must explicitly approve that operation in the turn. Keep the local-only backup tag exception; do not
-push branches/tags or the local playback branch. After approval:
+Production (`uplearn-prod`, `bbb.uplearn.vn`) moved from 4.0.4 to 4.0.8 on 2026-12-24 after the owner's
+explicit go-ahead. The complete bundle `/root/bbb-uplearn-20261224T154759` (from
+`bbb-uplearn-20261224T154759.tgz`, SHA-256
+`7ad466383cc5f2abf3228573d03ee2fe684207cf21514f4ae4c017098ddc6b2f`) installed 32 debs: 10 fork packages at
+stamp `2:4.0.8+20261224T154759-git.local-build-upl2524-408`, 21 official upstream 4.0.8 packages and the
+`bigbluebutton` meta package. `libsrtp2-1 2.5.0-3build1` was installed from Ubuntu noble/universe before
+`bbb-freeswitch-core` configured. `dpkg --force-confold` preserved `/etc`, all 31 installed `bbb-*` were
+held, branding was restored and `bbb-transcription-controller` stayed disabled.
 
-- Save a revert kit (previous artifacts, `/etc/bigbluebutton` tar, databases as needed) before
-  install, and keep the artifact directory beside it.
-- Mask every secret (`securitySalt`, Hasura admin and metrics secrets) in reports; confirm
-  `/etc/bigbluebutton/bbb-web.properties` has a usable `securitySalt`, no `pageTokenSecret` or
-  `beans.presentationService.pageTokenSecret`, and no `IllegalStateException` or page-token warning
-  in `journalctl -u bbb-web`.
-- Build/install the complete version-line bundle; hold every `bbb-*`; do not hand-edit
-  `bbb-playback` remote branch; verify `/etc/bigbluebutton/bbb-html5.yml` does not carry the four
-  removed keys and that the playback host postinstall check still passes.
-- Run the checks in (5) and the real meeting/recording pass (upload tone, play, pause, end; archive,
-  publish `media_files.json`, verify audio mix and unchanged visuals) on production before reporting
-  rollout complete. The local rclone/Drive config is intentionally absent; Drive delivery remains
-  out of local scope and unchanged on production.
+The revert kit `/root/bbb-revert-4.0.4-upgrade-20261224-154907` holds config tarballs,
+package/dpkg/hold/unit state, PostgreSQL dumps with SHA-256 and `RESTORE.md`; previous 4.0.4 artifacts
+remain at `/root/bbb-uplearn-2c3c57d138/artifacts`.
+
+Checks run (`<root>/bbb40/runs/20261224T154759-install/`, `prod-verify-408.log`: `fail=0`): 31 `bbb-*` plus
+the meta package at 4.0.8, 31 held, no failed units, API create/get/end SUCCESS, production Moodle
+`mod_bigbluebuttonbn` create/get/end SUCCESS, branding hashes match `/root/prod-rebrand`, static endpoints
+200 with build stamp `20261224T154759`, playback host `bbb.uplearn.vn`, Hasura/metrics on loopback with
+401/200 and mode 0600 secret, schema 55 tables / 90 views / 145 relations / 88 tracked rows, `v_mediaFile`
+present, process gate starts the worker when idle, and recorder config carries `AUDIOCLOCKSYNC=true` and
+healthcheck 5m. `bbb-conf --check` exits 0 with the expected transcription-inactive and STUN-probe
+warnings.
+
+Real production browser and recording smoke: room `upl408-media-1798129733` (internal
+`4f10d66b3dfdc40d72c97a121fd352eba63e371c-1798129733272`), moderator joined with UpLearn branding, started
+recording, uploaded and played `lesson-tone.wav`, then ended the meeting; archive -> sanity -> captions ->
+process:video -> publish:video completed. Published `video-0.m4v` is 893,190 B H.264 + AAC stereo 48 kHz,
+138.676 s; the play window 50-60 s measured mean -21.0 dB / max -9.0 dB against -91 dB silent outside, with
+no visual overlay. The Drive hook uploaded
+`gdrive:uplearn-recordings/4f10d66b3dfdc40d72c97a121fd352eba63e371c-1798129733272.mp4` and rewrote
+`metadata.xml`. The smoke recording copies were test artifacts removed during the 2026-12-24 cleanup.
+
+Keep the local backup-tag and remote-push rule from home D20: local tags stay local unless separately
+approved, and production writes require explicit owner go-ahead in the turn.
 
 ## (5) The check
 
@@ -214,7 +229,7 @@ substitutes its host and certificate. Keep secrets masked.
 | Media | upload an mp3/m4a as presenter, play, pause, seek, stop; remove a file | audio plays and seeks; no video element; participant read-only; `/var/bigbluebutton/media/<id>` exists only while recorded |
 | Recording mix | record a room with the tone, end, wait archive/process/publish, run `verify_recording.py` and `recording-meta.json` checks | `video-0.m4v`/Drive MP4 has tone in the play window, silence outside; `framemd5`/SSIM frames unchanged (no band/icon/indicator); `media_files.json` present; no visual overlay |
 | Playback page | open a published recording in `bbb-playback` | audio-only overlay/progress, no video frame; installed `bbb-playback` contains `f3d7e725b62f` |
-| Rollback | restore `/etc/bigbluebutton` backup and baseline packages from the run directory (or recreate `bbb40`) and re-run the 4.0.4 checks | 4.0.4 bundle restored, API and media play pass |
+| Rollback | restore `/etc/bigbluebutton`, nginx/systemd state and database dumps from `/root/bbb-revert-4.0.4-upgrade-20261224-154907`, reinstall `/root/bbb-uplearn-2c3c57d138/artifacts` (or recreate `bbb40`), restore branding and holds, and re-run the 4.0.4 checks | 4.0.4 bundle restored, API and media play pass |
 
 The 4.0.4 checklist rows for pageTokenSecret, "4.0.4 packages", Hasura 142/85, playback app
 `4fce271` and "audio and video still offered" are superseded by the rows above.

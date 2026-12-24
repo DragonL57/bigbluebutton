@@ -16,9 +16,9 @@ needed before the fork's debs arrive.
 package is just files.
 
 Local 4.0.8 work stages a temporary checkout of `/home/thelong/coding/bbb-playback` at the rebased
-head (`f3d7e725b62f`) into the build workspace because the fork branch is not pushed to the remote;
-the built `bbb-playback` deb is asserted to contain that head before install and the staged checkout
-is removed after the build.
+head (`f3d7e725b62f`) into the build workspace. The branch is pushed to the fork remote
+(`uplearn-media-file` at `f3d7e725b62f`), and the built `bbb-playback` deb is asserted to contain that
+head before install; the staged checkout is removed after the build.
 
 ## The bundle
 
@@ -82,10 +82,10 @@ and `bbb-playback`. Fetch them first, or those builds fail in seconds with an em
 build/get_external_dependencies.sh
 ```
 
-For a 4.0.8 local build, `bbb-playback.placeholder.sh` still names the fork remote branch, which is
-not pushed; stage the local `/home/thelong/coding/bbb-playback` checkout at `f3d7e725b62f` before
-package setup (or point a temporary placeholder at it), assert the built deb carries that code, and
-remove the staged checkout after the build.
+For a 4.0.8 build, `bbb-playback.placeholder.sh` names the fork branch `uplearn-media-file` on the
+fork remote. For a reproducible or offline build, stage the local `<root>/bbb-playback` checkout at the
+pinned head `f3d7e725b62f` before package setup (or point a temporary placeholder at it), assert the
+built deb carries that code, and remove the staged checkout after the build.
 
 Each build needs the docker daemon, which asks for `pkexec` approval here:
 
@@ -255,10 +255,14 @@ Production took that route anyway, in both directions, as a whole set rather tha
 configure step, and the state the server ended in.
 
 On 2026-12-24 `local-dev-40` was rebased from `0680f1a4de2` onto tag `v4.0.8` (`90c39fdf3be`,
-2026-12-14), 887 upstream commits, with the 4.0.8 patch inventory (50 rows) and the TASK-24/TASK-25
+2026-12-14), 887 upstream commits, with the 4.0.8 patch inventory (51 rows) and the TASK-24/TASK-25
 audio commits; `bbb-playback` `uplearn-media-file` was rebased onto `v5.5.0` (`f3d7e725b62f`). The
-local `bbb40` bundle is stamped `local-build-upl2524-408`. Production stays on 4.0.4 until the owner
-approves the 4.0.8 install (`upgrade-4.0.8.md`); no remote push was made for TASK-23.
+complete 32-package 4.0.8 bundle (`bbb-uplearn-20261224T154759.tgz`, 10 fork packages at stamp
+`2:4.0.8+20261224T154759-git.local-build-upl2524-408` plus 21 upstream packages and the meta package)
+was installed on production the same day; 31 `bbb-*` are held, `libsrtp2-1` was installed from Ubuntu
+noble, branding was restored, and the revert kit is `/root/bbb-revert-4.0.4-upgrade-20261224-154907`.
+Verification evidence is in `<root>/bbb40/runs/20261224T154759-install/`; the runbook is
+`upgrade-4.0.8.md` and the contract is `backlog/docs/specs/doc-10`.
 
 ## What the target needs to provide
 

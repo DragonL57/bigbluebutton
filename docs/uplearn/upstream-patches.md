@@ -13,10 +13,10 @@ code is described in `media-file-api.md` and `media-file-ui.md`; the fork-added
 | Integration branch | `local-dev`, tracks `upstream/v4.1.x-develop` |
 | 4.0 line | `local-dev-40`, tracks `upstream/v4.0.x-release`; rebased 2026-12-24 onto `90c39fdf3be` (tag `v4.0.8`, 2026-12-14) from `0680f1a4de2`, 887 upstream commits. Earlier base `bf6fc47b1f` (tag `v4.0.4`) at `2c3c57d138` |
 | Local clone | `/home/thelong/coding/bigbluebutton` |
-| Patch inventory | 50 rows after the 4.0.8 rebase and audio work: 49 upstream-existing modified paths plus the fork-added `LICENSE` row. Verify with `/home/thelong/coding/bbb40/verify-patch-inventory.py` |
+| Patch inventory | 51 rows after the 4.0.8 rebase, fullscreen band and audio work: 50 upstream-existing modified paths plus the fork-added `LICENSE` row. Verify with `/home/thelong/coding/bbb40/verify-patch-inventory.py` |
 
 After a rebase, `git diff v4.0.8 --name-only` intersected with `git ls-tree -r --name-only v4.0.8`
-must equal the 49 upstream-existing rows below. A path that disappears was dropped or made
+must equal the 50 upstream-existing rows below. A path that disappears was dropped or made
 unnecessary by upstream.
 
 ## Audio player
@@ -51,6 +51,7 @@ unnecessary by upstream.
 | `bigbluebutton-html5/imports/ui/components/layout/initState.ts` | Band input and output defaults |
 | `bigbluebutton-html5/imports/ui/components/layout/layoutTypes.ts` | `MediaPlayer` band input and output types |
 | `bigbluebutton-html5/imports/ui/components/layout/layout-manager/unifiedLayout.jsx` | `calculatesMediaPlayerBand`, and the area it hands the camera dock and the media content; audio-only band with no generic-content pile claim |
+| `bigbluebutton-html5/imports/ui/components/presentation/component.jsx` | Content fullscreen targets `document.documentElement` and listens on `document`, so the audio player band stays inside the fullscreen viewport; no other presentation behaviour changes |
 | `bigbluebutton-html5/jsconfig.json` | `baseUrl` dropped, `/*` made relative, bare `imports/*` and `client/*` entries added |
 | `bigbluebutton-html5/tsconfig.json` | `baseUrl` dropped, `/*` made relative, and an entry per bare prefix (`imports/*`, `client/*`) so a specifier without a leading slash still resolves |
 | `bigbluebutton-html5/private/config/settings.yml` | `public.mediaFile` block with the audio-only upload whitelist (mp3, m4a, aac, ogg, wav) |
@@ -69,8 +70,9 @@ function every end path calls: API, expiry, logout, breakout) calls
 from the redis record events, not from these rows.
 
 The three video-only patches from the 4.0.4 fork (`app/container.tsx`,
-`media-sharing/presentation/component.jsx`, `presentation/container.jsx`) are removed by TASK-25 and
-match upstream `v4.0.8` again; the old video suppression rows are gone from this list.
+`media-sharing/presentation/component.jsx`, `presentation/container.jsx`) are removed by TASK-25;
+those three paths match upstream `v4.0.8` again, while `presentation/component.jsx` differs only for
+the documentElement fullscreen band listed above. The old video suppression rows are gone from this list.
 
 ## Recording pipeline
 
@@ -126,7 +128,7 @@ Upstream files the branch edits, all overlapping upstream v5.5.0 in the same hun
 
 A rebase onto a newer tag re-runs `git apply` of the branch patch and then the full Jest suite
 (`CI=true npx react-scripts test --watchAll=false`), plus a build. The local build stages the local
-clone at P's head because the fork branch is not pushed to the remote.
+clone at P's head (`f3d7e725b62f`); the branch is pushed to the fork remote `uplearn-media-file` (2026-12-24).
 
 ## Dark theme
 
