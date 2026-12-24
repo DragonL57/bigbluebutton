@@ -75,4 +75,3 @@ trait MediaFileUploadTokenReqMsgHdlr extends RightsManagementTrait {
     }
   }
 }
-
