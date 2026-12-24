@@ -12,7 +12,7 @@ container and the production rollout record is section (4). The contract is the 
 | Fork base before | `bf6fc47b1f` (tag `v4.0.4`, 2026-11-24), rebased fork `2c3c57d138` |
 | New upstream base | `90c39fdf3be` (tag `v4.0.8`, 2026-12-14), equal to `upstream/v4.0.x-release` |
 | Upstream commits | 887 from `v4.0.4` to `v4.0.8`; releases `v4.0.5` (`8db93df9771`, 2026-11-30), `v4.0.6` (`14e70f215a6`, 2026-12-07), `v4.0.7` (`02b49c74c00`, 2026-12-10), `v4.0.8` (`90c39fdf3be`, 2026-12-14) |
-| Fork integration branch | `local-dev-40`, tracks `upstream/v4.0.x-release`; rebased 2026-12-24 from `0680f1a4de2` onto `90c39fdf3be`; TASK-10 gate commit kept, audio commits replayed linearly on top |
+| Fork integration branch | `local-dev-40`, rebases from `upstream/v4.0.x-release` and tracks `origin/local-dev-40`; rebased 2026-12-24 from `0680f1a4de2` onto `90c39fdf3be`; TASK-10 gate commit kept, audio commits replayed linearly on top |
 | Recording mix | `bbb-playback` `uplearn-media-file` rebased onto upstream `v5.5.0` (`1b62fdb068a7`, peeled `a55b2d2`), head `f3d7e725b62f`; full Jest suite 10 suites / 52 tests passing |
 | Patch inventory | 51 rows = 50 upstream-existing modified paths + the fork-added `build/packages-template/bigbluebutton/LICENSE`; asserted by `/home/thelong/coding/bbb40/verify-patch-inventory.py` |
 | Local test host | `bbb40` systemd container (`bbb40.test`, image `bbb40-systemd:24.04`, network `uplearn-local_default`), 4.0.8 apt packages plus `bbb-presentation-video 5.1.0~rc5`; local Moodle stack `uplearn-local-app-1` |

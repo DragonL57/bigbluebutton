@@ -10,8 +10,8 @@ code is described in `media-file-api.md` and `media-file-ui.md`; the fork-added
 | Item | Value |
 |---|---|
 | Fork | `github.com/DragonL57/bigbluebutton` |
-| Integration branch | `local-dev`, tracks `upstream/v4.1.x-develop` |
-| 4.0 line | `local-dev-40`, tracks `upstream/v4.0.x-release`; rebased 2026-12-24 onto `90c39fdf3be` (tag `v4.0.8`, 2026-12-14) from `0680f1a4de2`, 887 upstream commits. Earlier base `bf6fc47b1f` (tag `v4.0.4`) at `2c3c57d138` |
+| Integration branch | `local-dev`, rebases from `upstream/v4.1.x-develop` and tracks `origin/local-dev` |
+| 4.0 line | `local-dev-40`, rebases from `upstream/v4.0.x-release` and tracks `origin/local-dev-40`; rebased 2026-12-24 onto `90c39fdf3be` (tag `v4.0.8`, 2026-12-14) from `0680f1a4de2`, 887 upstream commits. Earlier base `bf6fc47b1f` (tag `v4.0.4`) at `2c3c57d138` |
 | Local clone | `/home/thelong/coding/bigbluebutton` |
 | Patch inventory | 51 rows after the 4.0.8 rebase, fullscreen band and audio work: 50 upstream-existing modified paths plus the fork-added `LICENSE` row. Verify with `/home/thelong/coding/bbb40/verify-patch-inventory.py` |
 

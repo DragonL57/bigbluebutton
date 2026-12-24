@@ -11,20 +11,24 @@ upstream files the fork edits.
 |---|---|
 | Fork | `github.com/DragonL57/bigbluebutton` |
 | Upstream | `github.com/bigbluebutton/bigbluebutton` |
-| Integration branch | `local-dev`, tracks `upstream/v4.1.x-develop` |
-| 4.0 line | `local-dev-40`, tracks `upstream/v4.0.x-release`; rebased 2026-12-24 onto `90c39fdf3be` (tag `v4.0.8`, 2026-12-14) from `0680f1a4de2`, 887 commits. Earlier base `bf6fc47b1f` (tag `v4.0.4`) at `2c3c57d138` (2026-11-25). Patch inventory: 51 rows = 50 upstream-existing modified paths + the fork-added `LICENSE` row |
+| Integration branch | `local-dev`, rebases from `upstream/v4.1.x-develop` and tracks `origin/local-dev` |
+| 4.0 line | `local-dev-40`, rebases from `upstream/v4.0.x-release` and tracks `origin/local-dev-40`; rebased 2026-12-24 onto `90c39fdf3be` (tag `v4.0.8`, 2026-12-14) from `0680f1a4de2`, 887 commits. Earlier base `bf6fc47b1f` (tag `v4.0.4`) at `2c3c57d138` (2026-11-25). Patch inventory: 51 rows = 50 upstream-existing modified paths + the fork-added `LICENSE` row |
 | Tickets | `UPL-126` for the media feature, `UPL-127` for packaging and the production rollout, `UPL-137` for Google Drive recording delivery, `UPL-24` for the recording audio mix (TASK-24), `UPL-25` for the audio-only player and uploader (TASK-25), home `TASK-23` for the 4.0.8 rebase; every commit carries one |
 | Local clone | `/home/thelong/coding/bigbluebutton` |
 | Production | `bbb.uplearn.vn` runs the 4.0.8 bundle at `2ccade2e19e` (stamp `2:4.0.8+20261224T154759-git.local-build-upl2524-408`; 32 debs installed 2026-12-24, 31 `bbb-*` held, revert kit `/root/bbb-revert-4.0.4-upgrade-20261224-154907`); local 4.0.8 verification runs in the `bbb40` container (`upgrade-4.0.8.md`) |
 
-Development moved to the 4.1 line earlier, so `local-dev` tracks `upstream/v4.1.x-develop`. The 4.0
-work is preserved on `local-dev-40`, which tracks `upstream/v4.0.x-release`. Before each rebase, tag
-and branch the verified commit. TASK-23 created the 4.0.4/audio backup tags locally
-(`backup-bbb-4.0.4-20261224`, `backup-upl-25-work-20261224`, `backup-upl-24-work-20261224`, and
-`pre-5.5.0-20261224` in `bbb-playback`) and kept them local until the owner's 2026-12-24 cleanup and
-push approval; the verified branches `local-dev-40` and `uplearn-media-file` were then pushed to the
-DragonL57 remotes. Tags stayed local; pushing tags or any `--force-with-lease` needs explicit owner
-go-ahead in the turn (home decisions D20 and `decision-8`).
+Development moved to the 4.1 line earlier, so `local-dev` keeps the 4.1 line, rebases from
+`upstream/v4.1.x-develop`, and tracks `origin/local-dev`. The 4.0 work is preserved on `local-dev-40`,
+which rebases from `upstream/v4.0.x-release` and tracks `origin/local-dev-40`. Before each rebase, tag
+and branch the verified commit, and tag the current fork remote tip locally as
+`backup-<branch>-remote-<YYYYMMDD>` so `--force-with-lease` never discards remote-only history.
+TASK-23 created the 4.0.4/audio backup tags locally (`backup-bbb-4.0.4-20261224`,
+`backup-upl-25-work-20261224`, `backup-upl-24-work-20261224`, `pre-5.5.0-20261224` in `bbb-playback`,
+and the remote-tip tags `backup-local-dev-40-remote-20261224` and
+`backup-uplearn-media-file-remote-20261224`), kept them local, and force-pushed the verified
+`local-dev-40` and `uplearn-media-file` branches with `--force-with-lease` pinned to the replaced
+remote tips. Tags stay local; pushing tags or any `--force-with-lease` needs explicit owner go-ahead
+in the turn (home decisions D20 and `decision-8`).
 
 The 4.1 build ran on `bbb.uplearn.vn` from 2026-10-31 to 2026-11-07: 4.1.0-alpha.1 built from
 `cb38d7e30e`, installed in place over the 4.0.0-rc.3 that was there before. `in-place-upgrade.md`
