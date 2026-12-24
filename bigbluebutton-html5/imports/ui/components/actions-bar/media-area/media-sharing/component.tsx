@@ -410,7 +410,6 @@ const MediaSharingModal: React.FC<MediaSharingModalProps> = ({
         />
       );
     } else if (currentView === 'mediaFile') {
-    } else if (currentView === 'mediaFile') {
       subViewTitle = intl.formatMessage(intlMessages.uploadMediaFileLabel);
       subViewIcon = <Icon iconName="listen-filled" />;
       subViewSpecificContent = (
