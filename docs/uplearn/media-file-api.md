@@ -206,9 +206,11 @@ Token timeout contract (matching upstream 4.0.8 presentation upload):
   and late-cleanup timers, so no cleanup runs after an abort. One `mediaFile` row created by
   the token mutation can remain with `uploadCompleted = false` until the meeting ends
   (`MediaFileDAO.deleteByMeetingId`), invisible in `v_mediaFile`, and its token entry in
-  bbb-web's `mediaUploadAuthzTokens` expires unused; that residual row is the accepted cost
-  of stopping all network work on Cancel, and a best-effort cleanup poll on abort is the
-  alternative if no residual row is wanted.
+  bbb-web's `mediaUploadAuthzTokens` stays until a POST consumes it or bbb-web restarts; there is
+  no expiry path today and presentation tokens' `purgePresentationUploadTokens` has no media
+  counterpart. That residual row and map entry are the accepted cost of stopping all network work
+  on Cancel; a best-effort cleanup poll on abort or a server-side expiry purge (follow-up
+  TASK-26) is the alternative if no residual row or entry is wanted.
 - The decision logic is pure in `media-file/upload-token.ts`, tested by
   `media-file/upload-token.test.mjs` with fake timers (17 cases, including synchronous
   throw/abort, deferred in-flight polls and the documented 5 s / 5 s / 120 s timings).

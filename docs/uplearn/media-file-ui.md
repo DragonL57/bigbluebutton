@@ -166,8 +166,9 @@ and a pre-timeout poll error rejects as `network`. The upload service accepts an
 settles once with the abort tag, and never runs late cleanup after an abort; unmount does the
 same. A token mutation that throws or aborts synchronously clears both timers before it can
 poll. An aborted upload can leave one server-created `mediaFile` row (`uploadCompleted=false`,
-hidden from `v_mediaFile`, deleted at meeting end) until the meeting ends; that residual row is
-the accepted cost of stopping all network work on Cancel. `service.ts` is the one place for
+hidden from `v_mediaFile`, deleted at meeting end) and a `mediaUploadAuthzTokens` map entry that
+stays until a POST consumes it or bbb-web restarts (no expiry path exists today); that residual row
+and entry are the accepted cost of stopping all network work on Cancel. `service.ts` is the one place for
 transport and error tagging; `component.tsx` orchestrates state and passes props to
 `upload-area.tsx` and `file-list.tsx`.
 
