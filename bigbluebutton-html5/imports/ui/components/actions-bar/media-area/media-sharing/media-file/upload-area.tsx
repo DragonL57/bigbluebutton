@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { IntlShape, defineMessages } from 'react-intl';
 import Dropzone from 'react-dropzone';
 import Styled from './styles';
+import Icon from '/imports/ui/components/common/icon/component';
 
 const intlMessages = defineMessages({
   chooseFile: {
@@ -14,7 +15,7 @@ const intlMessages = defineMessages({
   },
   uploading: {
     id: 'app.mediaFile.upload.uploading',
-    description: 'Upload progress percentage',
+    description: 'Upload progress label shown beside the percentage',
   },
 });
 
@@ -91,15 +92,23 @@ const UploadArea: React.FC<UploadAreaProps> = ({
         }}
         $hasError={Boolean(errorMessage)}
       >
+        <Styled.UploadGlyph aria-hidden="true">
+          <Icon iconName="listen-filled" />
+        </Styled.UploadGlyph>
         {selectedFile ? (
-          <Styled.SelectedFile>
-            <Styled.SelectedFileName title={selectedFile.name}>
-              {selectedFile.name}
-            </Styled.SelectedFileName>
-            {selectedSize && (
-              <Styled.SelectedFileSize>{selectedSize}</Styled.SelectedFileSize>
-            )}
-          </Styled.SelectedFile>
+          <>
+            <Styled.SelectedFile>
+              <Styled.SelectedFileName title={selectedFile.name}>
+                {selectedFile.name}
+              </Styled.SelectedFileName>
+              {selectedSize && (
+                <Styled.SelectedFileSize>{selectedSize}</Styled.SelectedFileSize>
+              )}
+            </Styled.SelectedFile>
+            <Styled.SelectedHint>
+              {intl.formatMessage(intlMessages.chooseFile)}
+            </Styled.SelectedHint>
+          </>
         ) : (
           <Styled.DropPrompt>
             <Styled.ChooseFile>{intl.formatMessage(intlMessages.chooseFile)}</Styled.ChooseFile>
@@ -112,14 +121,23 @@ const UploadArea: React.FC<UploadAreaProps> = ({
       </Styled.DropzoneRoot>
 
       {progress !== null && (
-        <Styled.ProgressWrapper>
-          <Styled.ProgressTrack>
+        <Styled.ProgressCard role="status" aria-live="polite">
+          <Styled.ProgressHeader>
+            <Styled.ProgressLabel>
+              {intl.formatMessage(intlMessages.uploading)}
+            </Styled.ProgressLabel>
+            <Styled.ProgressPercent>{`${progress}%`}</Styled.ProgressPercent>
+          </Styled.ProgressHeader>
+          <Styled.ProgressTrack
+            role="progressbar"
+            aria-label={`${intl.formatMessage(intlMessages.uploading)} ${progress}%`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progress}
+          >
             <Styled.ProgressFill $percent={progress} />
           </Styled.ProgressTrack>
-          <Styled.LimitsText>
-            {intl.formatMessage(intlMessages.uploading, { percent: progress })}
-          </Styled.LimitsText>
-        </Styled.ProgressWrapper>
+        </Styled.ProgressCard>
       )}
 
       {errorMessage && (

@@ -478,9 +478,6 @@ const MediaFilePlayer: React.FC<MediaFilePlayerProps> = ({
 
   const controls = (
     <Styled.Row>
-      <Styled.FileName title={mediaPlayer.filename}>
-        {mediaPlayer.filename}
-      </Styled.FileName>
       <Styled.IconButton
         type="button"
         onClick={handleTogglePlay}

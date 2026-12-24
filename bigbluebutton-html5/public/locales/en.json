@@ -367,7 +367,7 @@
     "app.mediaFile.upload.dropHint": "or drop an audio file here",
     "app.mediaFile.upload.limits": "Supported: {types}. Up to {size}.",
     "app.mediaFile.upload.button": "Upload and play",
-    "app.mediaFile.upload.uploading": "Uploading {percent} percent",
+    "app.mediaFile.upload.uploading": "Uploading",
     "app.mediaFile.upload.cancel": "Cancel upload",
     "app.mediaFile.list.title": "Audio files in this meeting",
     "app.mediaFile.list.loading": "Loading audio files...",

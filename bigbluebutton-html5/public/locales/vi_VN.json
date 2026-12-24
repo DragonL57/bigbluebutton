@@ -128,7 +128,7 @@
     "app.mediaFile.upload.dropHint": "hoặc kéo tệp âm thanh vào đây",
     "app.mediaFile.upload.limits": "Hỗ trợ: {types}. Tối đa {size}.",
     "app.mediaFile.upload.button": "Tải lên và phát",
-    "app.mediaFile.upload.uploading": "Đang tải lên {percent}%",
+    "app.mediaFile.upload.uploading": "Đang tải lên",
     "app.mediaFile.upload.cancel": "Hủy tải lên",
     "app.mediaFile.list.title": "Tệp âm thanh trong phòng học này",
     "app.mediaFile.list.loading": "Đang tải danh sách tệp âm thanh...",

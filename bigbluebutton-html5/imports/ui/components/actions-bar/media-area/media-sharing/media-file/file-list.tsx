@@ -5,6 +5,7 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import DeleteIcon from '@mui/icons-material/Delete';
 import getSizeWithUnit from '/imports/utils/getSizeWithUnit';
 import Styled from './styles';
+import Icon from '/imports/ui/components/common/icon/component';
 
 export interface MediaFileRow {
   mediaFileId: string;
@@ -71,7 +72,12 @@ const FileList: React.FC<FileListProps> = ({
   disabled = false,
 }) => (
   <Styled.ListSection>
-    <Styled.ListTitle>{intl.formatMessage(intlMessages.listTitle)}</Styled.ListTitle>
+    <Styled.ListHeader>
+      <Styled.ListTitle>{intl.formatMessage(intlMessages.listTitle)}</Styled.ListTitle>
+      {!loading && !listError && files.length > 0 && (
+        <Styled.ListCount>{files.length}</Styled.ListCount>
+      )}
+    </Styled.ListHeader>
 
     {actionError && (
       <Styled.ErrorText role="alert">{actionError}</Styled.ErrorText>
@@ -97,7 +103,12 @@ const FileList: React.FC<FileListProps> = ({
     )}
 
     {!loading && !listError && files.length === 0 && (
-      <Styled.ListMessage>{intl.formatMessage(intlMessages.listEmpty)}</Styled.ListMessage>
+      <Styled.EmptyState>
+        <Styled.EmptyIcon aria-hidden="true">
+          <Icon iconName="listen-filled" />
+        </Styled.EmptyIcon>
+        <Styled.ListMessage>{intl.formatMessage(intlMessages.listEmpty)}</Styled.ListMessage>
+      </Styled.EmptyState>
     )}
 
     {!loading && !listError && files.length > 0 && (

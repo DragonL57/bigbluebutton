@@ -147,17 +147,6 @@ const TimeLabel = styled.span`
   white-space: nowrap;
 `;
 
-const FileName = styled.span`
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: ${colorText};
-  font-size: ${fontSizeSmaller};
-`;
-
 interface SliderProps {
   $progress: number;
   $compact?: boolean;
@@ -279,7 +268,6 @@ export default {
   IconButton,
   MenuTrigger,
   TimeLabel,
-  FileName,
   Slider,
   VolumeControl,
   StopItem,

@@ -65,15 +65,17 @@ Layout, top to bottom:
 +----------------------------------------------------------+
 | <  Audio player                              [ headphones ] |
 +----------------------------------------------------------+
-|  [ Choose an audio file ]   or drop an audio file here    |
-|  lesson-02.mp3  4.2 MB                                     |
-|  Supported: mp3, m4a, aac, ogg, wav. Up to 50.00 MB.       |
-|  [######------------------] Uploading 42 percent           |
-|  [ error line when a file or request fails ]              |
+|  (o)  Choose an audio file                                |
+|       or drop an audio file here                          |
+|  Supported: mp3, m4a, aac, ogg, wav. Up to 50.00 MB.      |
+|  ------------------------------------------------------   |
+|  Uploading                                          42%   |
+|  [##########---------------------------------------]      |
+|  [ error banner when a file or request fails ]            |
 +----------------------------------------------------------+
-|  Audio files in this meeting                              |
+|  Audio files in this meeting                        (1)   |
 |  (loading audio files...)                                 |
-|  * [icon] lesson-02.mp3        4.20 MB   [ Play ] [ x ]    |
+|  (o) lesson-02.mp3        4.20 MB   [ Play ] [ Remove ]   |
 +----------------------------------------------------------+
 |                    [ Upload and play ] / [ Cancel upload ] |
 +----------------------------------------------------------+
@@ -188,13 +190,12 @@ relayout around it.
 
 ### Densities: bar and pill
 
-`bar` is the default. It is a 56px row across the media area holding the filename, play/pause,
-elapsed and total time, the seek slider, volume, the collapse control and the overflow menu.
-The filename is a `FileName` span with `min-width: 0`, ellipsis truncation and a `title` tooltip;
-it never hides at narrow widths.
+`bar` is the default. It is a 56px row across the media area holding play/pause,
+elapsed and total time, the seek slider, volume, the collapse control and the overflow menu. The
+filename is not drawn in the band; it stays the audio element's accessible label.
 
 `pill` is the compact form: the same row shrinks into one corner of the media area, takes the
-width of its controls (320px cap, 160px floor) and keeps the filename, play/pause, elapsed time,
+width of its controls (320px cap, 160px floor) and keeps play/pause, elapsed time,
 mute toggle, expand control and menu. The seek slider and inline volume slider stay in the bar.
 
 Both densities are available to every uploaded file because every file is audio. Density is room
@@ -340,7 +341,7 @@ Both `bigbluebutton-html5/public/locales/en.json` and `vi_VN.json` carry the sam
 | `app.mediaFile.upload.dropHint` | or drop an audio file here |
 | `app.mediaFile.upload.limits` | Supported: {types}. Up to {size}. |
 | `app.mediaFile.upload.button` | Upload and play |
-| `app.mediaFile.upload.uploading` | Uploading {percent} percent |
+| `app.mediaFile.upload.uploading` | Uploading (the view renders the percentage beside it, e.g. `Uploading 42%`) |
 | `app.mediaFile.upload.cancel` | Cancel upload |
 | `app.mediaFile.list.title` | Audio files in this meeting |
 | `app.mediaFile.list.loading` | Loading audio files... |
@@ -398,8 +399,8 @@ edge case in this surface.
   list read shows `role="alert"` with Try again; a failed Play/Remove shows a scoped alert and
   leaves the upload form usable.
 - Long list or short viewport: the file list scrolls inside `UploadScrollArea` and keeps the
-  footer Upload/Cancel button visible; long filenames wrap to two lines in list rows and truncate
-  with a tooltip in the player band.
+  footer Upload/Cancel button visible; long filenames wrap to two lines in list rows while the
+  player band keeps no visible filename.
 - Narrow and desktop: at 390px the `isMobile` modal is `min(26.25rem, 92%)` = 358.8px and row
   actions stack below the file info; at 1440px it is 26.25rem = 420px and rows stay single line.
   Both widths hold at 200% zoom without horizontal scroll and keep 44px row controls in light and
@@ -430,11 +431,11 @@ edge case in this surface.
 | Nothing blocks the presentation toolbar or action bar | visual check at 1024x768, 1440x900, 390x844, with slides shared and with none |
 | 390px and 1440px modal geometry | at 390px the `isMobile` modal is `min(26.25rem, 92%)` = 358.8px and row actions stack below name and size; at 1440px it is 26.25rem = 420px and stays single line; row controls measure 44px and no horizontal scroll appears at 200% zoom |
 | Long list keeps footer visible | fill the file list in a short viewport: list scrolls inside `UploadScrollArea`, footer Upload/Cancel stays pinned and reachable |
-| Long filename wraps twice in list and truncates in band | upload a long name: row shows two lines and ellipsis with actions in place; band truncates with tooltip, not hidden |
+| Long filename wraps twice in list, hidden in band | upload a long name: row shows two lines and ellipsis with actions in place; the player band draws no filename; the audio element still labels it |
 | Volume and mute are per person | set a different level in each client, reload, and confirm the level persists |
 | Compact player and anchor work | collapse to the pill, move it to each corner, move a bar to the top edge, confirm no overlap |
 | Room follows presenter size | collapse on presenter, every other client shows pill; expand shows bar; participant control inert |
-| Bar names the file, not a kind label | play an audio file: band shows the filename with a tooltip; no `Audio`/`Video` label and no `<video>`, `ContentFrame` or pile claim exists |
+| Bar has no visible filename or kind label | play an audio file: band hides the filename and shows no `Audio`/`Video` label; the audio element still carries the filename as its accessible label, and no `<video>`, `ContentFrame` or pile claim exists |
 | Audio keeps its row beside another content | play audio, start screenshare, external video, pin notes: row stays and plays, each takes the area above it |
 | A file can be removed | press Remove: row goes for everyone and a playing file stops |
 | Plugin SDK parity and recording mix | deferred to TASK-24 and plugin follow-up; see Deferred |

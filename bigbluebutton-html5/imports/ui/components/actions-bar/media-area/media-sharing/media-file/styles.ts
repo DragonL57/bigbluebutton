@@ -5,7 +5,6 @@ import IconButton from '@mui/material/IconButton';
 import Icon from '/imports/ui/components/common/icon/component';
 import {
   borderSize,
-  borderRadiusRounded,
 } from '/imports/ui/stylesheets/styled-components/general';
 import {
   fontSizeBase,
@@ -17,7 +16,6 @@ import {
 import {
   appsPanelTextColor,
   colorDanger,
-  colorGrayLight,
   colorGrayUserListToolbar,
   colorLink,
   colorOffWhite,
@@ -28,9 +26,10 @@ import {
 const Container = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding: 0 1.5rem 1rem;
+  gap: 0.9rem;
+  padding: 0.1rem 1.25rem 1rem;
   width: 100%;
+  min-height: 0;
   box-sizing: border-box;
   text-align: left;
 `;
@@ -61,19 +60,22 @@ const DropzoneRoot = styled(Dropzone)<{ $hasError?: boolean }>`
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: ${spacingSmall};
+  gap: 0.65rem;
   width: 100%;
   box-sizing: border-box;
-  padding: 1.25rem 1rem;
-  border: 1px dashed ${({ $hasError }) => ($hasError ? colorDanger : colorPrimary)};
-  border-radius: ${borderRadiusRounded};
-  background-color: transparent;
+  padding: 1.25rem 1rem 1rem;
+  border: ${borderSize} dashed ${({ $hasError }) => ($hasError ? colorDanger : colorPrimary)};
+  border-radius: 0.875rem;
+  background-color: ${colorOffWhite};
+  box-shadow: inset 0 0 0 1px rgba(139, 154, 168, 0.12);
+  transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
   cursor: pointer;
   text-align: center;
 
   &:hover {
     border-style: solid;
     background-color: ${colorGrayUserListToolbar};
+    box-shadow: inset 0 0 0 1px rgba(139, 154, 168, 0.24);
   }
 
   &:focus-within {
@@ -90,12 +92,29 @@ const DropzoneRoot = styled(Dropzone)<{ $hasError?: boolean }>`
   &.isDragActive {
     border-style: solid;
     background-color: ${colorGrayUserListToolbar};
+    box-shadow: 0 0 0 ${borderSize} ${colorPrimary};
   }
 
   &[aria-disabled="true"] {
     cursor: not-allowed;
-    opacity: 0.5;
+    opacity: 0.55;
     pointer-events: none;
+  }
+`;
+
+const UploadGlyph = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background-color: rgba(15, 112, 215, 0.14);
+  color: ${colorPrimary};
+
+  i {
+    font-size: 1.4rem;
   }
 `;
 
@@ -103,27 +122,27 @@ const DropPrompt = styled.div`
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.35rem;
 `;
 
 const ChooseFile = styled.span`
   color: ${colorLink};
-  font-size: ${fontSizeSmall};
+  font-size: ${fontSizeBase};
   font-weight: ${headingsFontWeight};
-  text-decoration: underline;
+  line-height: 1.25;
 `;
 
 const DropHint = styled.span`
   color: ${appsPanelTextColor};
-  font-size: ${fontSizeSmaller};
+  font-size: ${fontSizeSmall};
+  line-height: 1.35;
 `;
 
 const SelectedFile = styled.div`
   display: flex;
-  align-items: baseline;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: ${spacingSmall};
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
   max-width: 100%;
   min-width: 0;
 `;
@@ -135,8 +154,9 @@ const SelectedFileName = styled.span`
   text-overflow: ellipsis;
   white-space: nowrap;
   color: ${colorText};
-  font-size: ${fontSizeSmall};
+  font-size: ${fontSizeBase};
   font-weight: ${headingsFontWeight};
+  line-height: 1.3;
 `;
 
 const SelectedFileSize = styled.span`
@@ -146,23 +166,55 @@ const SelectedFileSize = styled.span`
   white-space: nowrap;
 `;
 
+const SelectedHint = styled.span`
+  color: ${colorLink};
+  font-size: ${fontSizeSmaller};
+  font-weight: ${headingsFontWeight};
+  line-height: 1.3;
+`;
+
 const LimitsText = styled.span`
   color: ${appsPanelTextColor};
   font-size: ${fontSizeSmaller};
-  line-height: 1.35;
+  line-height: 1.4;
+  max-width: 100%;
 `;
 
-const ProgressWrapper = styled.div`
+const ProgressCard = styled.div`
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 0.75rem;
+  background-color: ${colorOffWhite};
+  box-shadow: inset 0 0 0 1px rgba(139, 154, 168, 0.18);
+`;
+
+const ProgressHeader = styled.div`
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
   gap: ${spacingSmall};
 `;
 
+const ProgressLabel = styled.span`
+  color: ${appsPanelTextColor};
+  font-size: ${fontSizeSmall};
+  line-height: 1.3;
+`;
+
+const ProgressPercent = styled.span`
+  color: ${colorPrimary};
+  font-size: ${fontSizeBase};
+  font-weight: ${headingsFontWeight};
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+`;
+
 const ProgressTrack = styled.div`
-  flex: 1 1 auto;
   height: 0.5rem;
-  background-color: ${colorGrayLight};
-  border-radius: ${borderRadiusRounded};
+  background-color: rgba(139, 154, 168, 0.28);
+  border-radius: 999px;
   overflow: hidden;
 `;
 
@@ -170,21 +222,34 @@ const ProgressFill = styled.div<{ $percent: number }>`
   height: 100%;
   width: ${({ $percent }) => `${$percent}%`};
   background-color: ${colorPrimary};
+  border-radius: 999px;
+  transition: width 160ms ease;
 `;
 
 const ErrorText = styled.p`
   margin: 0;
+  padding: 0.65rem 0.75rem;
   color: ${colorDanger};
   font-size: ${fontSizeSmall};
-  font-weight: ${headingsFontWeight};
+  font-weight: ${textFontWeight};
   line-height: 1.35;
+  background-color: rgba(218, 44, 44, 0.1);
+  border-left: 3px solid ${colorDanger};
+  border-radius: 0.5rem;
 `;
 
 const ListSection = styled.div`
   display: flex;
   flex-direction: column;
-  gap: ${spacingSmall};
+  gap: 0.65rem;
   min-width: 0;
+`;
+
+const ListHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: ${spacingSmall};
 `;
 
 const ListTitle = styled.h3`
@@ -194,11 +259,49 @@ const ListTitle = styled.h3`
   font-weight: ${headingsFontWeight};
 `;
 
+const ListCount = styled.span`
+  min-width: 1.5rem;
+  padding: 0.125rem 0.45rem;
+  border-radius: 999px;
+  background-color: rgba(15, 112, 215, 0.14);
+  color: ${colorPrimary};
+  font-size: ${fontSizeSmaller};
+  font-weight: ${headingsFontWeight};
+  line-height: 1.3;
+  text-align: center;
+`;
+
 const ListMessage = styled.p`
   margin: 0;
   color: ${appsPanelTextColor};
-  font-size: ${fontSizeSmaller};
-  line-height: 1.35;
+  font-size: ${fontSizeSmall};
+  line-height: 1.4;
+`;
+
+const EmptyState = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.8rem;
+  border-radius: 0.75rem;
+  background-color: ${colorOffWhite};
+  box-shadow: inset 0 0 0 1px rgba(139, 154, 168, 0.12);
+`;
+
+const EmptyIcon = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background-color: rgba(15, 112, 215, 0.12);
+  color: ${colorPrimary};
+
+  i {
+    font-size: 1.1rem;
+  }
 `;
 
 const ListErrorBlock = styled.div`
@@ -215,7 +318,7 @@ const RetryButton = styled(BBButton)`
 const FileList = styled.ul`
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 0.1rem;
   display: flex;
   flex-direction: column;
   gap: ${spacingSmall};
@@ -223,27 +326,58 @@ const FileList = styled.ul`
   overflow-y: auto;
 `;
 
+const FileRow = styled.li<{ $stacked?: boolean }>`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: ${spacingSmallMedium};
+  padding: 0.55rem 0.65rem;
+  background-color: ${colorOffWhite};
+  border-radius: 0.75rem;
+  box-shadow: inset 0 0 0 1px rgba(139, 154, 168, 0.12);
+  transition: box-shadow 120ms ease;
+  min-width: 0;
+
+  &:hover {
+    box-shadow: inset 0 0 0 1px rgba(139, 154, 168, 0.28);
+  }
+
+  ${({ $stacked }) => $stacked && css`
+    flex-wrap: wrap;
+    align-items: flex-start;
+
+    ${FileRowActions} {
+      width: 100%;
+      justify-content: flex-end;
+    }
+  `}
+`;
+
 const FileInfo = styled.div`
   display: flex;
   align-items: center;
-  gap: ${spacingSmall};
+  gap: 0.65rem;
   flex: 1 1 auto;
   min-width: 0;
 `;
 
 const FileIcon = styled(Icon)`
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: 0 0 auto;
-  width: 1.25em;
-  height: 1em;
-  font-size: 1.125rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background-color: rgba(15, 112, 215, 0.13);
   color: ${colorPrimary};
+  font-size: 1.1rem;
 `;
 
 const FileText = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0.125rem;
+  gap: 0.15rem;
   flex: 1 1 auto;
   min-width: 0;
 `;
@@ -252,8 +386,8 @@ const FileRowName = styled.span`
   min-width: 0;
   color: ${colorText};
   font-size: ${fontSizeSmall};
-  font-weight: ${textFontWeight};
-  line-height: 1.3;
+  font-weight: ${headingsFontWeight};
+  line-height: 1.35;
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
@@ -277,6 +411,8 @@ const FileRowActions = styled.div`
 
 const PlayButton = styled(BBButton)`
   min-height: 44px;
+  padding: 0 0.9rem;
+  border-radius: 999px;
 `;
 
 const RemoveButton = styled(IconButton)`
@@ -285,11 +421,12 @@ const RemoveButton = styled(IconButton)`
   min-width: 44px;
   padding: 10px;
   box-sizing: border-box;
+  border-radius: 50%;
   color: ${appsPanelTextColor};
 
   &:hover {
     color: ${colorDanger};
-    background-color: transparent;
+    background-color: rgba(218, 44, 44, 0.1);
   }
 
   &:focus-visible {
@@ -300,57 +437,45 @@ const RemoveButton = styled(IconButton)`
 
 // The row keeps the desktop single line: info takes the free width and the actions stay at
 // the end. On the mobile modal the media-sharing modal narrows to min(26.25rem, 92%), so the actions move
-// to their own row below the info.
-const FileRow = styled.li<{ $stacked?: boolean }>`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: ${spacingSmallMedium};
-  padding: ${spacingSmall} ${spacingSmallMedium};
-  background-color: ${colorOffWhite};
-  border-radius: ${borderRadiusRounded};
-  min-width: 0;
-
-  ${({ $stacked }) => $stacked && css`
-    flex-wrap: wrap;
-    align-items: flex-start;
-
-    ${FileRowActions} {
-      width: 100%;
-      justify-content: flex-end;
-    }
-  `}
-`;
-
+// to their own row below the info. The 7px gap is spacingSmall (0.5rem) at the 14px root size.
 export default {
   Container,
   UploadModal,
   UploadScrollArea,
   DropzoneRoot,
+  UploadGlyph,
   DropPrompt,
   ChooseFile,
   DropHint,
   SelectedFile,
   SelectedFileName,
   SelectedFileSize,
+  SelectedHint,
   LimitsText,
-  ProgressWrapper,
+  ProgressCard,
+  ProgressHeader,
+  ProgressLabel,
+  ProgressPercent,
   ProgressTrack,
   ProgressFill,
   ErrorText,
   ListSection,
+  ListHeader,
   ListTitle,
+  ListCount,
   ListMessage,
+  EmptyState,
+  EmptyIcon,
   ListErrorBlock,
   RetryButton,
   FileList,
+  FileRow,
   FileInfo,
   FileIcon,
   FileText,
   FileRowName,
   FileRowMeta,
-  PlayButton,
   FileRowActions,
+  PlayButton,
   RemoveButton,
-  FileRow,
 };
