@@ -1114,9 +1114,11 @@ module BigBlueButton
     end
 
     # Segments where the room played an uploaded media file (fork feature). A Start carries the
+    # Segments where the room played an uploaded media file (fork feature). A Start carries the
     # file, an Update carries the playback position, so a pause or a seek inside a segment stays
-    # visible to the recording, and a Stop closes the segment. A Start without a Stop runs to the
-    # end of the meeting.
+    # visible to the recording, and a Stop closes the segment. A Start without a Stop is closed at
+    # the next Start so segments never overlap; the last open segment runs to the end of the
+    # meeting.
     def self.get_start_and_stop_media_file_events(events_xml)
       BigBlueButton.logger.info "Getting start and stop media file events"
 
@@ -1148,6 +1150,11 @@ module BigBlueButton
       current = nil
       media_events.sort_by { |a| a[:timestamp] }.each do |event|
         if event.key?(:media_file_id)
+          if current
+            # A Start without a Stop ends where the next Start begins, so the windows stay ordered.
+            current[:stop_timestamp] = event[:timestamp]
+            current[:closed] = true
+          end
           current = {
             :start_timestamp => event[:timestamp],
             :stop_timestamp => event[:timestamp],

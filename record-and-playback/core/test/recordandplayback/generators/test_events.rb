@@ -449,4 +449,35 @@ class TestEvents < Minitest::Test
     assert_equal(1, segments.length)
     assert_empty(segments[0][:updates])
   end
+
+  def test_media_file_events_overlapping_start_closes_previous_at_new_start
+    events = media_file_events(
+      media_start(1000, 'file-a'),
+      media_update(4000, '2.0', 'play', 1),
+      media_start(6000, 'file-b'),
+      media_stop(9000),
+      unrelated_event(12000)
+    )
+
+    segments = BigBlueButton::Events.get_start_and_stop_media_file_events(events)
+
+    assert_equal(%w[file-a file-b], segments.map { |s| s[:media_file_id] })
+    assert_equal([1000, 6000], segments.map { |s| s[:start_timestamp] })
+    assert_equal([6000, 9000], segments.map { |s| s[:stop_timestamp] })
+    assert_equal([4000], segments[0][:updates].map { |u| u[:timestamp] })
+    assert_empty(segments[1][:updates])
+  end
+
+  def test_media_file_events_overlapping_open_starts_end_at_meeting_end
+    events = media_file_events(
+      media_start(1000, 'file-a'),
+      media_start(6000, 'file-b'),
+      unrelated_event(12000)
+    )
+
+    segments = BigBlueButton::Events.get_start_and_stop_media_file_events(events)
+
+    assert_equal([1000, 6000], segments.map { |s| s[:start_timestamp] })
+    assert_equal([6000, 12000], segments.map { |s| s[:stop_timestamp] })
+  end
 end

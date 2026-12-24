@@ -352,6 +352,34 @@ class TestAudioMediaEvents < Minitest::Test
     assert_no_original_duration(edl)
   end
 
+  def test_overlapping_start_without_stop_closes_previous_window_at_new_start
+    write_wav('media-a', 10)
+    write_wav('media-b', 10)
+    edl = media_edl(
+      events_xml(
+        unrelated_event(1000),
+        media_start(2000, 'media-a'),
+        media_update(4000, 2.0, 'play', 1),
+        media_start(5000, 'media-b'),
+        media_stop(8000),
+        unrelated_event(9000)
+      )
+    )
+
+    assert_equal(
+      [
+        { timestamp: 0, audios: [] },
+        { timestamp: 1000, audios: [{ filename: media_path('media-a'), timestamp: 0 }] },
+        { timestamp: 4000, audios: [{ filename: media_path('media-b'), timestamp: 0 }] },
+        { timestamp: 7000, audios: [] },
+        { timestamp: 8000, audios: [] }
+      ],
+      edl
+    )
+    assert_strictly_increasing(edl)
+    assert_no_original_duration(edl)
+  end
+
   def test_missing_state_falls_back_to_status
     write_wav('media-a', 10)
     edl = media_edl(
