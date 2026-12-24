@@ -64,6 +64,11 @@ steps:
   process:video: publish:video
 ```
 
+The uploaded media audio is mixed into the `process:video` audio track by
+`BigBlueButton::AudioEvents.create_video_audio_edl`, so the `video-0.m4v` that the
+Drive hook uploads already carries it. Publishing adds no extra step and draws no
+visual overlay.
+
 `/etc/bigbluebutton/recording/video.yml` pins the video preset:
 
 ```yaml

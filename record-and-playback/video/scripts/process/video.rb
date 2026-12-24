@@ -193,26 +193,7 @@ video_edl = BigBlueButton::Events.edl_match_recording_marks_video(video_edl, eve
 logger.debug 'Trimmed Video EDL:'
 BigBlueButton::EDL::Video.dump(video_edl)
 
-logger.info 'Generating audio events list'
-
-audio_edl = BigBlueButton::AudioEvents.create_audio_edl(events, raw_archive_dir)
-logger.debug 'Audio EDL:'
-BigBlueButton::EDL::Audio.dump(audio_edl)
-
-if BigBlueButton::Events.screenshare_has_audio?(events, "#{raw_archive_dir}/deskshare")
-  logger.info('Generating audio events list for deskshare')
-  deskshare_audio_edl = BigBlueButton::AudioEvents.create_deskshare_audio_edl(events, "#{raw_archive_dir}/deskshare")
-  logger.debug('Deskshare audio EDL:')
-  BigBlueButton::EDL::Audio.dump(deskshare_audio_edl)
-
-  audio_edl = BigBlueButton::EDL::Audio.merge(audio_edl, deskshare_audio_edl)
-
-  logger.debug 'Merged Audio EDL:'
-  BigBlueButton::EDL::Audio.dump(audio_edl)
-end
-
-logger.info 'Applying recording start/stop events to audio'
-audio_edl = BigBlueButton::Events.edl_match_recording_marks_audio(audio_edl, events, initial_timestamp, final_timestamp)
+audio_edl = BigBlueButton::AudioEvents.create_video_audio_edl(events, raw_archive_dir)
 logger.debug 'Trimmed Audio EDL:'
 BigBlueButton::EDL::Audio.dump(audio_edl)
 

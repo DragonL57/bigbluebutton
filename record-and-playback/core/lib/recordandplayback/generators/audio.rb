@@ -190,5 +190,185 @@ module BigBlueButton
       return audio_edl
     end
 
+    # Merge the voice recording, optional deskshare audio and uploaded media-file
+    # playback into the audio track that process:video encodes, then trim it to the
+    # recording marks.
+    def self.create_video_audio_edl(events, archive_dir)
+      initial_timestamp = BigBlueButton::Events.first_event_timestamp(events)
+      final_timestamp = BigBlueButton::Events.last_event_timestamp(events)
+
+      BigBlueButton.logger.info 'Generating audio events list'
+      audio_edl = create_audio_edl(events, archive_dir)
+      BigBlueButton.logger.debug 'Audio EDL:'
+      BigBlueButton::EDL::Audio.dump(audio_edl)
+
+      deskshare_dir = "#{archive_dir}/deskshare"
+      merged_audio = false
+      if BigBlueButton::Events.screenshare_has_audio?(events, deskshare_dir)
+        BigBlueButton.logger.info('Generating audio events list for deskshare')
+        deskshare_audio_edl = create_deskshare_audio_edl(events, deskshare_dir)
+        BigBlueButton.logger.debug('Deskshare audio EDL:')
+        BigBlueButton::EDL::Audio.dump(deskshare_audio_edl)
+
+        audio_edl = BigBlueButton::EDL::Audio.merge(audio_edl, deskshare_audio_edl)
+        merged_audio = true
+      end
+
+      media_audio_edl = create_media_file_audio_edl(events, archive_dir)
+      unless media_audio_edl.empty?
+        audio_edl = BigBlueButton::EDL::Audio.merge(audio_edl, media_audio_edl)
+        merged_audio = true
+      end
+
+      if merged_audio
+        BigBlueButton.logger.debug 'Merged Audio EDL:'
+        BigBlueButton::EDL::Audio.dump(audio_edl)
+      end
+
+      BigBlueButton.logger.info 'Applying recording start/stop events to audio'
+      BigBlueButton::Events.edl_match_recording_marks_audio(audio_edl, events, initial_timestamp, final_timestamp)
+    end
+
+    # Build the audio EDL for uploaded media files played in the room. The EDL
+    # timestamps are relative to the first event; source offsets come from the
+    # player's reported position in seconds. Uploaded audio renders at 1x and keeps
+    # its true length, so no original_duration is attached.
+    def self.create_media_file_audio_edl(events, archive_dir)
+      initial_timestamp = BigBlueButton::Events.first_event_timestamp(events)
+      final_timestamp = BigBlueButton::Events.last_event_timestamp(events)
+      meeting_duration_ms = final_timestamp - initial_timestamp
+
+      windows = media_file_audio_windows(events, initial_timestamp)
+      sources = {}
+      playable_windows = []
+      windows.each do |window|
+        source = sources.fetch(window[:media_file_id]) do
+          sources[window[:media_file_id]] = media_file_audio_source(archive_dir, window[:media_file_id])
+        end
+        next unless source
+
+        offset_ms = window[:offset_ms]
+        duration_ms = source[:duration_ms]
+        next if offset_ms >= duration_ms
+
+        end_ms = [window[:end_ms], window[:start_ms] + duration_ms - offset_ms].min
+        next if end_ms <= window[:start_ms]
+
+        playable_windows << window.merge(filename: source[:filename], end_ms: end_ms)
+      end
+
+      return [] if playable_windows.empty?
+
+      audio_edl = []
+      playable_windows.each do |window|
+        start_ms = window[:start_ms]
+        end_ms = window[:end_ms]
+
+        audio_edl << { timestamp: 0, audios: [] } if audio_edl.empty? && start_ms > 0
+
+        audio = { filename: window[:filename], timestamp: window[:offset_ms] }
+        if audio_edl.last && audio_edl.last[:timestamp] == start_ms
+          audio_edl.last[:audios] = [audio]
+        else
+          audio_edl << { timestamp: start_ms, audios: [audio] }
+        end
+
+        audio_edl << { timestamp: end_ms, audios: [] }
+      end
+
+      if audio_edl.last[:timestamp] < meeting_duration_ms
+        audio_edl << { timestamp: meeting_duration_ms, audios: [] }
+      end
+
+      audio_edl
+    end
+
+    def self.media_file_audio_windows(events, initial_timestamp)
+      windows = []
+      BigBlueButton::Events.get_start_and_stop_media_file_events(events).each do |segment|
+        windows.concat(media_file_segment_windows(segment, initial_timestamp))
+      end
+      windows
+    end
+
+    def self.media_file_segment_windows(segment, initial_timestamp)
+      non_unity_rate = segment[:updates].map { |update| update[:rate] }.find { |rate| rate != 1.0 }
+      if non_unity_rate
+        BigBlueButton.logger.warn(
+          "Media file #{segment[:media_file_id]} played at rate #{non_unity_rate}; the video recording renders its audio at 1x"
+        )
+      end
+
+      windows = []
+      current_start_ms = segment[:start_timestamp] - initial_timestamp
+      current_offset_ms = 0
+      running = true
+
+      segment[:updates].sort_by { |update| update[:timestamp] }.each do |update|
+        timestamp_ms = update[:timestamp] - initial_timestamp
+        update_running = update[:state].nil? ? update[:status] != 'pause' : update[:state] == 1
+
+        if update_running
+          if !running
+            current_start_ms = timestamp_ms
+            current_offset_ms = (update[:time] * 1000).round
+            running = true
+          elsif update[:status] == 'seek'
+            windows << {
+              media_file_id: segment[:media_file_id],
+              start_ms: current_start_ms,
+              end_ms: timestamp_ms,
+              offset_ms: current_offset_ms
+            }
+            current_start_ms = timestamp_ms
+            current_offset_ms = (update[:time] * 1000).round
+          end
+        elsif running
+          windows << {
+            media_file_id: segment[:media_file_id],
+            start_ms: current_start_ms,
+            end_ms: timestamp_ms,
+            offset_ms: current_offset_ms
+          }
+          running = false
+        end
+      end
+
+      if running
+        windows << {
+          media_file_id: segment[:media_file_id],
+          start_ms: current_start_ms,
+          end_ms: segment[:stop_timestamp] - initial_timestamp,
+          offset_ms: current_offset_ms
+        }
+      end
+
+      windows
+    end
+
+    def self.media_file_audio_source(archive_dir, media_file_id)
+      filename = Dir.glob("#{archive_dir}/media/#{media_file_id}/#{media_file_id}.*").first
+      if filename.nil?
+        BigBlueButton.logger.warn("Media file #{media_file_id} was played but is not in the archive")
+        return nil
+      end
+
+      begin
+        info = BigBlueButton::EDL::Audio.audio_info(filename)
+      rescue StandardError => e
+        BigBlueButton.logger.warn("Media file #{media_file_id} in the archive could not be read: #{e}")
+        return nil
+      end
+
+      if info[:audio].nil? || info[:duration].to_i <= 0
+        BigBlueButton.logger.warn("Media file #{media_file_id} in the archive has no playable audio")
+        return nil
+      end
+
+      { filename: filename, duration_ms: info[:duration].to_i }
+    end
+
+    private_class_method :media_file_audio_windows, :media_file_segment_windows, :media_file_audio_source
+
   end
 end

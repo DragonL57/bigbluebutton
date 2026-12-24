@@ -12,6 +12,8 @@ The recording chain stays the same:
 archive -> sanity -> captions -> process:video -> publish:video
 ```
 
+The `process:video` worker assembles its audio track with `BigBlueButton::AudioEvents.create_video_audio_edl`, which merges the voice recording, the optional deskshare audio and the uploaded media-file audio before it applies the recording marks. The queue split and gate below are unchanged.
+
 | Worker | Queues | Runs |
 |---|---|---|
 | `bbb-rap-resque-worker.service` | `rap:archive`, `rap:publish`, `rap:sanity`, `rap:captions`, `rap:events` | Always |
