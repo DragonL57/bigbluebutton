@@ -402,6 +402,7 @@
     "app.mediaFile.error.uploadFailed": "Upload failed. Try again.",
     "app.mediaFile.error.listFailed": "Could not update the audio file list. Try again.",
     "app.mediaFile.error.connectionLost": "Connection lost. Check your network and try again.",
+    "app.mediaFile.announce.playing": "Playing {filename}.",
     "app.screenshare.presenterLoadingLabel": "Your screenshare is loading",
     "app.screenshare.viewerLoadingLabel": "The presenter's screen is loading",
     "app.screenshare.presenterSharingLabel": "You are now sharing your screen",

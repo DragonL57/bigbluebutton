@@ -145,7 +145,7 @@ class Presentation extends PureComponent {
         'keyup',
         this.handlePanShortcut,
       );
-      this.refPresentationContainer.addEventListener(
+      document.addEventListener(
         FULLSCREEN_CHANGE_EVENT,
         this.onFullscreenChange,
       );
@@ -328,7 +328,7 @@ class Presentation extends PureComponent {
 
     window.removeEventListener('resize', this.onResize, false);
     if (this.refPresentationContainer) {
-      this.refPresentationContainer.removeEventListener(
+      document.removeEventListener(
         FULLSCREEN_CHANGE_EVENT,
         this.onFullscreenChange,
       );
@@ -383,8 +383,10 @@ class Presentation extends PureComponent {
 
   onFullscreenChange() {
     const { isFullscreen } = this.state;
+    // Presentation fullscreen targets the document root, so the audio player band stays inside
+    // the fullscreen viewport instead of sitting behind a top-layer presentation element.
     const newIsFullscreen = FullscreenService.isFullScreen(
-      this.refPresentationContainer,
+      document.documentElement,
     );
     if (isFullscreen !== newIsFullscreen) {
       this.setState({ isFullscreen: newIsFullscreen });
@@ -592,7 +594,7 @@ class Presentation extends PureComponent {
         fitToWidthHandler={this.fitToWidthHandler}
         isFullscreen={fullscreenContext}
         fullscreenAction={ACTIONS.SET_FULLSCREEN_ELEMENT}
-        fullscreenRef={this.refPresentationContainer}
+        fullscreenRef={document.documentElement}
         setMultiUserWhiteboardEnabled={setMultiUserWhiteboardEnabled}
         setMultiUserWhiteboardDisabled={setMultiUserWhiteboardDisabled}
         multiUserSize={multiUserSize}
@@ -635,7 +637,7 @@ class Presentation extends PureComponent {
 
     return (
       <PresentationMenu
-        fullscreenRef={this.refPresentationContainer}
+        fullscreenRef={document.documentElement}
         tldrawAPI={tldrawAPI}
         elementName={intl.formatMessage(intlMessages.presentationLabel)}
         elementId={fullscreenElementId}

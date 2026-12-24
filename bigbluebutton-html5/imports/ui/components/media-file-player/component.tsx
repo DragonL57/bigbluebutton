@@ -17,9 +17,11 @@ import MoreVertIcon from '@mui/icons-material/MoreVert';
 import BBBMenu from '/imports/ui/components/common/menu/component';
 import {
   layoutDispatch,
+  layoutSelectInput,
   layoutSelectOutput,
 } from '/imports/ui/components/layout/context';
-import { Output } from '/imports/ui/components/layout/layoutTypes';
+import { Input, Output } from '/imports/ui/components/layout/layoutTypes';
+import { isPhoneLandscape } from '/imports/ui/components/layout/utils';
 import { ACTIONS } from '/imports/ui/components/layout/enums';
 import Styled from './styles';
 import { MEDIA_FILE_UPDATE, MEDIA_FILE_STOP } from './mutations';
@@ -98,6 +100,10 @@ const intlMessages = defineMessages({
   presenterOnly: {
     id: 'app.mediaFile.player.presenterOnly',
   },
+  playingAnnouncement: {
+    id: 'app.mediaFile.announce.playing',
+    description: 'Screen reader announcement that an audio file started playing',
+  },
   anchorTop: {
     id: 'app.mediaFile.player.anchorTop',
   },
@@ -170,6 +176,11 @@ const MediaFilePlayer: React.FC<MediaFilePlayerProps> = ({
   timeSync,
 }) => {
   const intl = useIntl();
+  const browser = layoutSelectInput((i: Input) => i.browser);
+  // A phone held landscape has little height to spare: the compact pill is the only density
+  // that fits there, whatever size the room carries. The room's own density still reports back
+  // unchanged, so the presenter's phone never rewrites the setting for everyone else.
+  const compactPhoneLandscape = isPhoneLandscape(browser);
   const mediaRef = useRef<HTMLAudioElement | null>(null);
   // The element is created after the first render, and the effects below have to run once it is
   // there: the state form makes them run again on attach, where the ref alone left them doing
@@ -186,6 +197,7 @@ const MediaFilePlayer: React.FC<MediaFilePlayerProps> = ({
   const [failed, setFailed] = useState(false);
   const [stopped, setStopped] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [playingAnnouncement, setPlayingAnnouncement] = useState('');
   const [volume, setVolume] = useState(getStoredVolume);
   const [muted, setMuted] = useState(getStoredMuted);
   // The size of the player is room state: the presenter picks it and every client renders it, so it
@@ -208,7 +220,8 @@ const MediaFilePlayer: React.FC<MediaFilePlayerProps> = ({
   const [updateMediaFile] = useMutation(MEDIA_FILE_UPDATE);
   const [stopMediaFile] = useMutation(MEDIA_FILE_STOP);
 
-  const pill = density === 'pill';
+  const roomPill = density === 'pill';
+  const pill = compactPhoneLandscape || roomPill;
   const bandHeight = pill ? PILL_HEIGHT_PX : BAR_HEIGHT_PX;
   const url = useMemo(
     () => buildMediaFileUrl(sharingUrl, meetingId, mediaPlayer.mediaFileId, mediaPlayer.filename),
@@ -418,12 +431,18 @@ const MediaFilePlayer: React.FC<MediaFilePlayerProps> = ({
   const handlePlay = () => {
     setBlocked(false);
     setIsPlaying(true);
-    if (isPresenter) report('play', pill);
+    if (mediaPlayer.filename) {
+      setPlayingAnnouncement(intl.formatMessage(intlMessages.playingAnnouncement, {
+        filename: mediaPlayer.filename,
+      }));
+    }
+    if (isPresenter) report('play', roomPill);
   };
 
   const handlePause = () => {
     setIsPlaying(false);
-    if (isPresenter) report('pause', pill);
+    setPlayingAnnouncement('');
+    if (isPresenter) report('pause', roomPill);
   };
 
   const handleSeeked = () => {
@@ -431,10 +450,13 @@ const MediaFilePlayer: React.FC<MediaFilePlayerProps> = ({
     const now = Date.now();
     if (now - lastSeekReportRef.current < SEEK_REPORT_INTERVAL_MS) return;
     lastSeekReportRef.current = now;
-    report('seek', pill);
+    report('seek', roomPill);
   };
 
-  const handleError = () => setFailed(true);
+  const handleError = () => {
+    setPlayingAnnouncement('');
+    setFailed(true);
+  };
 
   const progress = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
   // Only the presenter writes playback state, so a viewer gets a read-only progress bar and a
@@ -444,7 +466,7 @@ const MediaFilePlayer: React.FC<MediaFilePlayerProps> = ({
   const playLabel = intl.formatMessage(isPlaying ? intlMessages.pause : intlMessages.play);
   const volumeLabel = intl.formatMessage(muted || volume === 0 ? intlMessages.unmute : intlMessages.mute);
   // The size is the presenter's call, so a viewer's control only says why it is inert.
-  const densityIconLabel = pill ? intlMessages.expand : intlMessages.collapse;
+  const densityIconLabel = roomPill ? intlMessages.expand : intlMessages.collapse;
   const densityToggleLabel = isPresenter ? densityIconLabel : intlMessages.presenterOnly;
 
   const menuActions: MenuAction[] = [
@@ -526,15 +548,17 @@ const MediaFilePlayer: React.FC<MediaFilePlayerProps> = ({
           />
         )}
       </Styled.VolumeControl>
-      <Styled.IconButton
-        type="button"
-        onClick={handleToggleDensity}
-        disabled={!isPresenter}
-        aria-label={intl.formatMessage(densityToggleLabel)}
-        title={intl.formatMessage(densityToggleLabel)}
-      >
-        {pill ? <OpenInFullIcon /> : <CloseFullscreenIcon />}
-      </Styled.IconButton>
+      {!compactPhoneLandscape && (
+        <Styled.IconButton
+          type="button"
+          onClick={handleToggleDensity}
+          disabled={!isPresenter}
+          aria-label={intl.formatMessage(densityToggleLabel)}
+          title={intl.formatMessage(densityToggleLabel)}
+        >
+          {roomPill ? <OpenInFullIcon /> : <CloseFullscreenIcon />}
+        </Styled.IconButton>
+      )}
       <BBBMenu
         trigger={(
           <Styled.MenuTrigger type="button" aria-label={intl.formatMessage(intlMessages.moreOptions)}>
@@ -574,6 +598,14 @@ const MediaFilePlayer: React.FC<MediaFilePlayerProps> = ({
         onError={handleError}
         aria-label={mediaPlayer.filename}
       />
+      <span
+        className="sr-only"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        {playingAnnouncement}
+      </span>
       {failed
         ? <Styled.Notice>{intl.formatMessage(intlMessages.errorUnavailable)}</Styled.Notice>
         : controls}

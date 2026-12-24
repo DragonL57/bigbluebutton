@@ -163,6 +163,7 @@
     "app.mediaFile.error.uploadFailed": "Tải lên không thành công. Hãy thử lại.",
     "app.mediaFile.error.listFailed": "Không thể cập nhật danh sách tệp âm thanh. Hãy thử lại.",
     "app.mediaFile.error.connectionLost": "Mất kết nối. Hãy kiểm tra mạng và thử lại.",
+    "app.mediaFile.announce.playing": "Đang phát {filename}.",
     "app.screenshare.presenterLoadingLabel": "Chia sẻ màn hình của bạn đang được tải",
     "app.screenshare.viewerLoadingLabel": "Màn hình của người thuyết trình đang tải",
     "app.screenshare.presenterSharingLabel": "Bạn hiện đang chia sẻ màn hình của mình",

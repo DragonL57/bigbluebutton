@@ -340,7 +340,7 @@ const UnifiedLayout = (props) => {
   // Space the audio player asks for, and what is left for everything else. A bottom band takes the
   // height off the content; a top band moves the content down by the same amount. The gap keeps the
   // row from touching the content it shares the area with.
-  const calculatesMediaPlayerBand = (bounds) => {
+  const calculatesMediaPlayerBand = (bounds, fullscreenContent = false) => {
     const { hasMediaPlayer, height, position } = mediaPlayerInput;
     if (!hasMediaPlayer || height <= 0) {
       return {
@@ -356,7 +356,10 @@ const UnifiedLayout = (props) => {
         area: bounds,
       };
     }
-    const reserved = Math.min(height + DEFAULT_VALUES.camerasMargin, bounds.height);
+    // Fullscreen content has no other content below it, so the player only reserves its own
+    // compact height there instead of also the cameras gap.
+    const gap = fullscreenContent ? 0 : DEFAULT_VALUES.camerasMargin;
+    const reserved = Math.min(height + gap, bounds.height);
     const isOnTop = position === 'top';
 
     return {
@@ -367,7 +370,7 @@ const UnifiedLayout = (props) => {
         top: isOnTop ? bounds.top : bounds.top + bounds.height - height,
         left: !isRTL ? bounds.left : null,
         right: isRTL ? bounds.left : null,
-        zIndex: 1,
+        zIndex: fullscreenContent ? 99 : 1,
       },
       area: {
         ...bounds,
@@ -600,9 +603,12 @@ const UnifiedLayout = (props) => {
       || fullscreenElement === 'ExternalVideo'
       || fullscreenElement === 'GenericContent'
     ) {
+      const bandHeight = isMediaPlayerBand
+        ? Math.min(mediaPlayerInput.height, windowHeight()) : 0;
+      const bandOnTop = isMediaPlayerBand && mediaPlayerInput.position === 'top';
       mediaBounds.width = windowWidth();
-      mediaBounds.height = windowHeight();
-      mediaBounds.top = 0;
+      mediaBounds.height = windowHeight() - bandHeight;
+      mediaBounds.top = bandOnTop ? bandHeight : 0;
       mediaBounds.left = !isRTL ? 0 : null;
       mediaBounds.right = isRTL ? 0 : null;
       mediaBounds.zIndex = 99;
@@ -702,8 +708,23 @@ const UnifiedLayout = (props) => {
     );
     const navbarBounds = calculatesNavbarBounds(mediaAreaBounds);
     // The audio player is small enough to share the media area, so it asks for a band and the dock
-    // is measured in the area that is left, never underneath the player.
-    const mediaPlayerBand = calculatesMediaPlayerBand(mediaAreaBounds);
+    // is measured in the area that is left, never underneath the player. In content fullscreen
+    // the player sits above the fullscreen surface instead of behind it, reserving only its own
+    // compact height so the learner keeps the controls without losing much of the slide.
+    const contentFullscreen = fullscreen.element === 'Presentation'
+      || fullscreen.element === 'Screenshare'
+      || fullscreen.element === 'ExternalVideo'
+      || fullscreen.element === 'GenericContent';
+    const fullscreenBounds = {
+      top: 0,
+      left: 0,
+      width: windowWidth(),
+      height: windowHeight(),
+    };
+    const mediaPlayerBand = calculatesMediaPlayerBand(
+      contentFullscreen ? fullscreenBounds : mediaAreaBounds,
+      contentFullscreen,
+    );
     const mediaAreaBoundsWithoutBand = mediaPlayerBand.area;
     const actionbarBounds = calculatesActionbarBounds(mediaAreaBounds);
     const cameraDockBounds = calculatesCameraDockBounds(
@@ -743,7 +764,7 @@ const UnifiedLayout = (props) => {
     layoutContextDispatch({
       type: ACTIONS.SET_NAVBAR_OUTPUT,
       value: {
-        display: navbarInput.hasNavBar,
+        display: navbarInput.hasNavBar && !contentFullscreen,
         width: navbarBounds.width,
         height: navbarBounds.height,
         top: navbarBounds.top,
@@ -756,7 +777,7 @@ const UnifiedLayout = (props) => {
     layoutContextDispatch({
       type: ACTIONS.SET_ACTIONBAR_OUTPUT,
       value: {
-        display: actionbarInput.hasActionBar,
+        display: actionbarInput.hasActionBar && !contentFullscreen,
         width: actionbarBounds.width,
         height: actionbarBounds.height,
         innerHeight: actionbarBounds.innerHeight,
@@ -785,7 +806,7 @@ const UnifiedLayout = (props) => {
     layoutContextDispatch({
       type: ACTIONS.SET_SIDEBAR_NAVIGATION_OUTPUT,
       value: {
-        display: sidebarNavigationInput.isOpen,
+        display: sidebarNavigationInput.isOpen && !contentFullscreen,
         minWidth: sidebarNavWidth.minWidth,
         width: sidebarNavWidth.width,
         maxWidth: sidebarNavWidth.maxWidth,
@@ -802,7 +823,7 @@ const UnifiedLayout = (props) => {
     layoutContextDispatch({
       type: ACTIONS.SET_SIDEBAR_CONTENT_OUTPUT,
       value: {
-        display: sidebarContentInput.isOpen,
+        display: sidebarContentInput.isOpen && !contentFullscreen,
         minWidth: sidebarContentWidth.minWidth,
         width: sidebarContentWidth.width,
         maxWidth: sidebarContentWidth.maxWidth,
@@ -822,7 +843,7 @@ const UnifiedLayout = (props) => {
     layoutContextDispatch({
       type: ACTIONS.SET_SIDEBAR_CONTENT_AUXILIARY_OUTPUT,
       value: {
-        display: sidebarContentAuxiliaryInput.isOpen,
+        display: sidebarContentAuxiliaryInput.isOpen && !contentFullscreen,
         minWidth: sidebarContentAuxiliaryWidth.minWidth,
         width: sidebarContentAuxiliaryWidth.width,
         maxWidth: sidebarContentAuxiliaryWidth.maxWidth,
@@ -876,7 +897,8 @@ const UnifiedLayout = (props) => {
     layoutContextDispatch({
       type: ACTIONS.SET_CAMERA_DOCK_OUTPUT,
       value: {
-        display: cameraDockInput.numCameras > 0 || !presentationInput.isOpen,
+        display: (cameraDockInput.numCameras > 0 || !presentationInput.isOpen)
+          && !contentFullscreen,
         position: cameraPosition,
         minWidth: cameraDockBounds.minWidth,
         width: cameraDockBounds.width,

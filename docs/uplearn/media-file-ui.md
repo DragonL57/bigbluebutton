@@ -204,6 +204,14 @@ renders that choice. The anchor corner stays with each viewer, as does volume. T
 menu's Move player section belongs to the viewer: a bar offers Top and Bottom, and a pill offers
 all four corners. The corner also decides the left or right end of the band.
 
+On a phone held in landscape (`isPhoneLandscape`), the compact pill is the only density drawn,
+whatever density the room carries: the expand/collapse control is omitted there, while every
+play, pause and seek report still sends the room's own density so the phone never rewrites the
+setting for other clients. The pill's height is 44px, and content fullscreen reserves only that
+44px with no camera gap; in normal phone landscape the reserved band is 44px plus the 10px gap.
+The 44px row keeps play/pause, elapsed time, mute and the overflow menu, which fits the learner's
+screen without a full-width strip or a 56px band.
+
 ### Controls
 
 Only the presenter writes playback state, and it travels to everyone through the `mediaPlayer`
@@ -278,9 +286,21 @@ other content because its band is its own; shares and video links take the area 
 `AppContainer` supports all layouts where the band exists; the alternative layouts where the
 player is not mounted are out of scope.
 
-Known gap: with another element fullscreen the player sits behind that layer and the presenter
-exits fullscreen to reach the controls; the band carves a strip out of the rectangle it stands
-in.
+In content fullscreen (`Presentation`, `Screenshare`, `ExternalVideo`, `GenericContent`), the
+player band is measured against the full window and published above the fullscreen surface
+(band zIndex 99, player 100), and the fullscreen content takes `windowHeight - bandHeight` with no
+camera gap. Navbar, actions bar, sidebar navigation/content and camera dock are hidden while
+content fullscreen is active, so the reserved band exposes only the player and no room chrome
+shows through below the content. The controls stay reachable in fullscreen; on phone landscape
+this is the 44px compact pill, so the slide keeps the height above it and the learner keeps a small
+corner player. That change applies to every viewport; when no audio player is active the fullscreen
+surface is the whole window as before.
+
+Presentation fullscreen targets `document.documentElement`, not the presentation container, so the
+player band stays inside the fullscreen viewport instead of being hidden behind a native top-layer
+presentation element. Fullscreen of another element (screenshare, external video, a webcam tile)
+still uses its own container and covers the page-level player; the presenter exits that fullscreen
+to reach the controls.
 
 Known gap: in a right-to-left locale the engine publishes the player rectangle with `right`
 instead of `left`, and the player reads `left` only, so it would be drawn at the window's left
@@ -322,15 +342,18 @@ A failed element shows the unavailable notice and no retry control; retry is def
 - Tab and Shift+Tab cycle inside the open dialog through the modal focus trap; the open-guarded
   Escape listener closes the dialog only while it is open.
 - Focus order runs through the upload view top to bottom, and the player controls left to right.
-- State changes are announced through `role="status"` loading and `role="alert"` errors; colour is
-  never the only signal.
+- State changes are announced through `role="status"` loading/progress and `role="alert"` errors,
+  and the player's visually hidden `role="status"` live region updates with
+  `app.mediaFile.announce.playing` (`Playing {filename}.`) whenever audio actually starts playing
+  (including the learner's start overlay); pausing or failing clears it. Colour is never the only
+  signal.
 - Player controls use the 32px target sizes already in the client; upload row controls meet the
   44px floor (a 44px-high Play button, a 44px square Remove button, 8px apart), measured at 390px
   and 1440px.
 
 ## i18n keys
 
-Both `bigbluebutton-html5/public/locales/en.json` and `vi_VN.json` carry the same 41
+Both `bigbluebutton-html5/public/locales/en.json` and `vi_VN.json` carry the same 42
 `app.mediaFile.*` keys. Internal ids keep `mediaFile`/`mediaPlayer`; copy says Audio player.
 
 | Key | English |
@@ -376,6 +399,7 @@ Both `bigbluebutton-html5/public/locales/en.json` and `vi_VN.json` carry the sam
 | `app.mediaFile.error.uploadFailed` | Upload failed. Try again. |
 | `app.mediaFile.error.listFailed` | Could not update the audio file list. Try again. |
 | `app.mediaFile.error.connectionLost` | Connection lost. Check your network and try again. |
+| `app.mediaFile.announce.playing` | Playing {filename}. (screen-reader live announcement when playback starts) |
 
 `app.mediaFile.modal.title`, `app.mediaFile.player.audioLabel` and
 `app.mediaFile.player.videoLabel` are deleted. `app.mediaFile.notRecorded` is deleted because no
